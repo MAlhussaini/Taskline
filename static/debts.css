@@ -92,3 +92,5 @@
 #debts-section [data-debt-action="drag"] { touch-action:none; cursor:grab; user-select:none; }
 #debts-section .debt-dragging { border-color:var(--green); box-shadow:0 4px 16px #0002; background:var(--soft); }
 #debts-section .debt-dragging [data-debt-action="drag"] { cursor:grabbing; }
+
+.debt-ordering .debt-management-actions { margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }

@@ -17,8 +17,10 @@ def check_contact_order(dev, run, click, wait_for):
                 run(f"api('/api/debts',{{method:'POST',body:JSON.stringify({{title:{json.dumps(title)}}})}})")
             run('TasklineDebts.load()')
         assert not dev.evaluate("document.querySelector('.debt-order-controls') !== null")
+        assert dev.evaluate("document.querySelectorAll('.debt-management-actions').length") == 0
         click('[data-debt-action=order]')
         assert dev.evaluate("document.querySelector('[data-debt-action=order]').getAttribute('aria-pressed')") == 'true'
+        assert dev.evaluate("document.querySelectorAll('.debt-management-actions').length") == 3
         assert dev.evaluate("document.querySelector('.debt-card:first-child [data-debt-action=move-up]').disabled")
         assert dev.evaluate("document.querySelector('.debt-card:last-child [data-debt-action=move-down]').disabled")
 
@@ -41,12 +43,10 @@ def check_contact_order(dev, run, click, wait_for):
         idle()
         assert dev.evaluate(card_ids) == expected
         # Editing a contact must keep its custom position in the client too.
-        click('[data-debt-action=order]')
         click('.debt-card:first-child [data-debt-action=rename]')
         dev.evaluate("document.querySelector('#debt-edit-form').requestSubmit()")
         wait_for(lambda: dev.evaluate("!document.querySelector('#debt-editor').open"))
         assert dev.evaluate(card_ids) == expected
-        click('[data-debt-action=order]')
         # A failed save restores the prior order and leaves an actionable error.
         dev.evaluate("window.orderFetch=window.fetch; window.fetch=(url,opts)=>String(url).includes('/debts/reorder') ? Promise.reject(new Error('Offline fixture')) : orderFetch(url,opts)")
         click('.debt-card:first-child [data-debt-action=move-down]')
@@ -106,6 +106,7 @@ def check_contact_order(dev, run, click, wait_for):
             print(f'PASS contact order {space}/{lang}: buttons, keyboard, drag, cancellation, failure recovery and reload',flush=True)
         click('[data-debt-action=order]')
         assert not dev.evaluate("document.querySelector('.debt-order-controls') !== null")
+        assert dev.evaluate("document.querySelectorAll('.debt-management-actions').length") == 0
         dev.call('Page.reload')
         wait_for(lambda: dev.evaluate('window.tasklineReady === true'))
         dev.evaluate(f"workspace='{space}'; applyWorkspace()")

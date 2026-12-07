@@ -176,9 +176,13 @@ try:
             Path('/root/taskline-debts-tax-mobile.png').write_bytes(base64.b64decode(image['data']))
             click('#debt-settle [data-debt-action=close-settle]')
             dev.evaluate("language='en'; applyLanguage()")
+            assert dev.evaluate("document.querySelectorAll('.debt-management-actions').length") == 0
+            click('[data-debt-action=order]')
             confirm_action(card + ' [data-debt-action=clear]')
             wait_for(lambda: len(run(f"api('/api/debts/{lid}')")['entries']) == 0)
             confirm_action(card + ' [data-debt-action=delete-list]')
+            wait_for(lambda: dev.evaluate("!document.querySelector('[data-debt-action=order]').disabled"))
+            click('[data-debt-action=order]')
             wait_for(lambda: dev.evaluate(f'document.querySelector(\'{card}\') === null'))
             run("TasklineSettings.go('settings')")
             run("TasklineSettings.save({features:{debts:false}})")

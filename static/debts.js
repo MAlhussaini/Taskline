@@ -41,20 +41,21 @@ window.TasklineDebts = (() => {
   }
 
   function contactCard(list, index) {
+    const management = `<div class="debt-management-actions">${button('rename', w('تعديل الجهة', 'Rename'), list.id)}${button('clear', w('حذف جميع العمليات', 'Clear all entries'), list.id, '', !list.entries.length ? 'disabled' : '')}${button('delete-list', w('حذف القائمة', 'Delete list'), list.id)}</div>`;
     const controls = `<div class="debt-order-controls" aria-label="${w('ترتيب الجهة', 'Contact order')}">
       ${button('move-up', w('↑ فوق', '↑ Up'), list.id, '', index === 0 ? 'disabled' : '')}
       ${button('move-down', w('↓ تحت', '↓ Down'), list.id, '', index === lists.length - 1 ? 'disabled' : '')}
-      ${button('drag', w('⠿ سحب', '⠿ Drag'), list.id, '', `aria-label="${w('اسحب لترتيب', 'Drag to reorder')} ${escapeHtml(list.title)}"`)}
+      ${button('drag', w('⠿ سحب', '⠿ Drag'), list.id, '', `aria-label="${w('اسحب لترتيب', 'Drag to reorder')} ${escapeHtml(list.title)}" ${lists.length < 2 ? 'disabled' : ''}`)}
     </div>`;
     return `<article class="debt-card" data-debt-list="${list.id}"><div class="debt-card-heading"><h2>${escapeHtml(list.title)}</h2>${ordering ? '' : button('details', w('التفاصيل', 'Details'), list.id)}</div>
-${ordering ? controls : `${totals(list)}${entries(list, false)}${list.archive_count ? `<div class="debt-archive-shortcut">${button('archive', w('عرض الأرشيف', 'View archive') + ` (${list.archive_count})`, list.id)}</div>` : ''}<div class="debt-actions"><div class="debt-primary-actions">${button('new-entry', w('＋ عملية', '＋ Transaction'), list.id)}${button('settle', w('سداد القائمة', 'Settle list'), list.id, '', list.balance_cents === 0 ? 'disabled' : '')}</div><div class="debt-management-actions">${button('rename', w('تعديل الجهة', 'Rename'), list.id)}${button('clear', w('حذف جميع العمليات', 'Clear all entries'), list.id, '', !list.entries.length ? 'disabled' : '')}${button('delete-list', w('حذف القائمة', 'Delete list'), list.id)}</div></div>`}</article>`;
+${ordering ? controls + management : `${totals(list)}${entries(list, false)}${list.archive_count ? `<div class="debt-archive-shortcut">${button('archive', w('عرض الأرشيف', 'View archive') + ` (${list.archive_count})`, list.id)}</div>` : ''}<div class="debt-actions"><div class="debt-primary-actions">${button('new-entry', w('＋ عملية', '＋ Transaction'), list.id)}${button('settle', w('سداد القائمة', 'Settle list'), list.id, '', list.balance_cents === 0 ? 'disabled' : '')}</div></div>`}</article>`;
   }
 
   function render() {
     if (message && !failed) message = loading ? w('جارٍ تحميل العمليات…', 'Loading transactions…') : w('تم الحفظ.', 'Saved.');
     const owed = lists.reduce((sum, l) => sum + Math.max(0, l.balance_cents), 0);
     const due = lists.reduce((sum, l) => sum + Math.min(0, l.balance_cents), 0);
-    section.innerHTML = `<div class="debt-toolbar"><p>${w('جهة واحدة، قائمة واضحة لكل ما لك وما عليك.', 'One contact, one clear record of what you owe and are owed.')}</p><div class="debt-toolbar-actions">${button('order', ordering ? w('تم', 'Done') : w('تعديل الترتيب', 'Edit order'), '', '', `aria-pressed="${ordering}" ${lists.length < 2 && !ordering ? 'disabled' : ''}`)}${ordering ? '' : button('new-list', w('＋ إضافة جهة', '＋ Add contact'))}</div></div>
+    section.innerHTML = `<div class="debt-toolbar"><p>${w('جهة واحدة، قائمة واضحة لكل ما لك وما عليك.', 'One contact, one clear record of what you owe and are owed.')}</p><div class="debt-toolbar-actions">${button('order', ordering ? w('تم', 'Done') : w('تعديل', 'Edit'), '', '', `aria-pressed="${ordering}" ${lists.length === 0 && !ordering ? 'disabled' : ''}`)}${ordering ? '' : button('new-list', w('＋ إضافة جهة', '＋ Add contact'))}</div></div>
       <p class="debt-hint">${w('الموجب (+) دين عليك، والسالب (−) مبلغ لك. استخدم عملة واحدة لكل القوائم. العمليات المسدّدة في الأرشيف؛ المجاميع هنا للعمليات الحالية فقط.', 'Positive (+): you owe. Negative (−): owed to you. Use one currency across all lists. Settled entries are in the archive; these totals show current entries only.')}</p>
       <div class="debt-summary"><span>${w('إجمالي عليك', 'Total you owe')}${money(owed)}</span><span>${w('إجمالي لك', 'Total owed to you')}${money(due)}</span><span>${w('الصافي العام', 'Overall net')}${money(owed + due)}</span></div>
       <p class="debt-status ${failed ? 'error' : ''}" role="${failed ? 'alert' : 'status'}">${escapeHtml(message)}</p>
