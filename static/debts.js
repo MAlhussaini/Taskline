@@ -15,6 +15,7 @@ window.TasklineDebts = (() => {
 
   function entries(list, full, archived = false) {
     const rows = list.entries.filter(e => Boolean(e.archived) === archived && (full || e.kind !== 'settlement'));
+    if (archived) rows.reverse();
     return rows.length ? `<ul class="debt-entries">${rows.map(e => `<li data-debt-entry="${e.id}" class="${e.kind === 'settlement' ? 'debt-settlement' : ''}">
       <div class="debt-entry-copy"><strong>${escapeHtml(entryTitle(e))}</strong>${full ? `<small><time datetime="${e.entry_date}">${new Intl.DateTimeFormat(language === 'ar' ? 'ar-SA-u-ca-gregory' : 'en', {dateStyle: 'medium'}).format(new Date(e.entry_date + 'T12:00:00'))}</time>${e.kind === 'settlement' ? ' · ' + w('سداد', 'Settlement') : ''}</small>` : ''}</div>
       ${money(e.amount_cents)}<div class="debt-entry-actions">${button('edit-entry', w('تعديل', 'Edit'), list.id, e.id)}${button('delete-entry', w('حذف', 'Delete'), list.id, e.id)}</div>
