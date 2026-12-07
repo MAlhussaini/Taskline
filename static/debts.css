@@ -82,3 +82,13 @@
 .debt-entry-amount { min-width:0; }
 .debt-entry-tax { display:block; margin-top:4px; color:var(--muted); font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
 .debt-entry-tax .debt-amount { font-size:12px; font-weight:600; }
+
+.debt-toolbar { flex-wrap:wrap; }
+.debt-toolbar-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.debt-toolbar > p { flex-basis:220px; }
+.debt-order-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:12px; }
+.debt-ordering .debt-card { padding:14px; }
+.debt-ordering .debt-card-heading h2 { margin:0; font-size:17px; }
+#debts-section [data-debt-action="drag"] { touch-action:none; cursor:grab; user-select:none; }
+#debts-section .debt-dragging { border-color:var(--green); box-shadow:0 4px 16px #0002; background:var(--soft); }
+#debts-section .debt-dragging [data-debt-action="drag"] { cursor:grabbing; }

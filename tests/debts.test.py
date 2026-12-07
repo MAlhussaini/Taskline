@@ -25,6 +25,55 @@ class DebtTests(unittest.TestCase):
         return self.request('POST', f'/api/debts/{list_id}/entries',
                             {'title': 'عملية', 'amount': amount, 'entry_date': '2026-11-10', **fields}, expected=201)
 
+    def test_contact_order_persists_across_mutations_and_workspaces(self):
+        ids = [self.create(title) for title in ('First', 'Second', 'Third')]
+        other = self.create('Work', workspace='work')
+        before = self.entry(ids[0], '25.15')['entries']
+        ordered = [ids[1], ids[0], ids[2]]
+        result = self.request('PUT', '/api/debts/reorder', {'ids': ordered})
+        self.assertEqual([row['id'] for row in result], ordered)
+        self.assertEqual(result[1]['entries'], before)
+        self.request('PUT', f'/api/debts/{ids[1]}', {'title': 'Renamed'})
+        self.entry(ids[2], '-5')
+        app.initialize_database()
+        self.assertEqual([row['id'] for row in self.request('GET', '/api/debts')], ordered)
+        self.assertEqual([row['id'] for row in self.request('GET', '/api/debts', workspace='work')], [other])
+        new = self.create('New')
+        self.assertEqual([row['id'] for row in self.request('GET', '/api/debts')], [new, *ordered])
+        self.request('DELETE', f'/api/debts/{ids[0]}')
+        self.assertEqual([row['id'] for row in self.request('GET', '/api/debts')], [new, ids[1], ids[2]])
+
+    def test_contact_order_rejects_stale_duplicate_and_foreign_ids(self):
+        first, second = self.create(), self.create()
+        other = self.create(workspace='work')
+        before = self.request('GET', '/api/debts')
+        for ids in (None, 'bad', [], [first], [first, first], [first, other], [True, second], [first, float(second)]):
+            self.request('PUT', '/api/debts/reorder', {'ids': ids}, expected=400)
+            self.assertEqual(self.request('GET', '/api/debts'), before)
+        self.request('GET', '/api/debts/reorder', expected=405)
+        self.request('POST', '/api/debts/reorder', {'ids': [second, first]}, expected=405)
+        self.request('PUT', '/api/settings', {'features': {'debts': False}})
+        self.request('PUT', '/api/debts/reorder', {'ids': [first, second]}, expected=403)
+
+    def test_legacy_contact_order_migration_preserves_data(self):
+        import sqlite3
+        import debts
+        with sqlite3.connect(':memory:') as db:
+            db.row_factory = sqlite3.Row
+            db.execute("CREATE TABLE debt_lists(id INTEGER PRIMARY KEY, title TEXT, workspace TEXT, created_at TEXT)")
+            db.executemany("INSERT INTO debt_lists VALUES(?, ?, ?, '2026-11-01')",
+                           [(1, 'First', 'personal'), (2, 'Work', 'work'), (3, 'Last', 'personal')])
+            debts.initialize(db)
+            db.execute("INSERT INTO debt_entries(list_id,title,amount_cents,entry_date) VALUES(1,'Old',100,'2026-11-01')")
+            before = debts.ledger(db, 1)
+            self.assertEqual([row[0] for row in db.execute("SELECT id FROM debt_lists WHERE workspace='personal' ORDER BY position")], [3, 1])
+            db.execute('UPDATE debt_lists SET position=10 WHERE id=1')
+            debts.initialize(db)
+            after = debts.ledger(db, 1)
+            self.assertEqual(after.pop('position'), 10)
+            before.pop('position')
+            self.assertEqual(after, before)
+
     def test_opt_in_footer_and_preservation(self):
         self.request('GET', '/api/debts', expected=403)
         enabled = self.enable()['settings']
@@ -150,6 +199,8 @@ class DebtTests(unittest.TestCase):
         self.cookie = COOKIE + '=' + store.issue_session(user_id['id'], 'Debt isolation test')
         self.enable()
         self.assertEqual(self.request('GET', '/api/debts'), [])
+        self.request('PUT', '/api/debts/reorder', {'ids': [lid]}, expected=400)
+        self.assertEqual(self.request('PUT', '/api/debts/reorder', {'ids': []}), [])
         self.request('DELETE', f'/api/debts/{lid}', expected=404)
         self.cookie = original_cookie
         self.assertEqual(self.request('GET', f'/api/debts/{lid}')['balance_cents'], 4000)

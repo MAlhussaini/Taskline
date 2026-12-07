@@ -72,6 +72,7 @@ try:
             friend = next(l for l in rows if l['title'] == 'صديقي')
             lid = friend['id']
             card = f'[data-debt-list="{lid}"]'
+            runpy.run_path(str(ROOT / 'tests/debt-order-browser-checks.py'))['check_contact_order'](dev, run, click, wait_for)
             assert dev.evaluate("document.querySelectorAll('#debts-section time').length") == 0
             click(card + ' [data-debt-action=new-entry]')
             save({'#debt-title':'مبلغ لي', '#debt-amount':'-٣٠٫٢٠'})

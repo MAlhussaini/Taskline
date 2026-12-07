@@ -23,6 +23,10 @@ def initialize(db):
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )""")
     db.execute('CREATE INDEX IF NOT EXISTS debt_entries_list ON debt_entries(list_id, id)')
+    if 'position' not in {row[1] for row in db.execute('PRAGMA table_info(debt_lists)')}:
+        db.execute('ALTER TABLE debt_lists ADD COLUMN position INTEGER')
+    # Preserve the existing newest-first order when upgrading an older store.
+    db.execute('UPDATE debt_lists SET position = -id WHERE position IS NULL')
 
 
 def title_value(payload):
@@ -89,10 +93,10 @@ def handle(handler, method, path, workspace, connect, read_settings):
     if not path.startswith('/api/debts'):
         return False
     match = re.fullmatch(r'/api/debts(?:/(\d+)(?:/(entries|settle)(?:/(\d+))?)?)?', path)
-    if not match:
+    if not match and path != '/api/debts/reorder':
         handler.send_json({'error': 'Not found'}, 404)
         return True
-    list_id, action, entry_id = match.groups()
+    list_id, action, entry_id = match.groups() if match else (None, 'reorder', None)
     try:
         with connect() as db:
             if method != 'GET':
@@ -106,12 +110,27 @@ def handle(handler, method, path, workspace, connect, read_settings):
             if not isinstance(payload, dict):
                 raise ValueError('Invalid request')
             if list_id is None:
-                if method == 'GET':
+                if action == 'reorder' and method == 'PUT':
+                    ids = payload.get('ids')
+                    current = {row['id'] for row in db.execute(
+                        'SELECT id FROM debt_lists WHERE workspace=?', (workspace,))}
+                    if (not isinstance(ids, list) or any(type(value) is not int for value in ids)
+                            or len(ids) != len(current) or set(ids) != current):
+                        raise ValueError('Contacts changed. Reload and try again.')
+                    db.executemany('UPDATE debt_lists SET position=? WHERE id=? AND workspace=?',
+                                   [(index, value, workspace) for index, value in enumerate(ids)])
+                    result = [ledger(db, value) for value in ids]
+                elif action == 'reorder':
+                    handler.send_json({'error': 'Method not allowed'}, 405)
+                    return True
+                elif method == 'GET':
                     result = [ledger(db, row['id']) for row in db.execute(
-                        'SELECT id FROM debt_lists WHERE workspace=? ORDER BY id DESC', (workspace,))]
+                        'SELECT id FROM debt_lists WHERE workspace=? ORDER BY position, id DESC', (workspace,))]
                 elif method == 'POST':
-                    cursor = db.execute('INSERT INTO debt_lists(title, workspace) VALUES(?, ?)',
-                                        (title_value(payload), workspace))
+                    position = db.execute('SELECT COALESCE(MIN(position), 0) - 1 FROM debt_lists WHERE workspace=?',
+                                          (workspace,)).fetchone()[0]
+                    cursor = db.execute('INSERT INTO debt_lists(title, workspace, position) VALUES(?, ?, ?)',
+                                        (title_value(payload), workspace, position))
                     result = ledger(db, cursor.lastrowid)
                 else:
                     handler.send_json({'error': 'Method not allowed'}, 405)

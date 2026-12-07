@@ -1,5 +1,6 @@
 window.TasklineDebts = (() => {
   let lists = [], busy = false, loading = false, generation = 0, loadedSpace = null;
+  let ordering = false, drag = null;
   let detailId = null, detailMode = 'current', editing = null, settling = null, message = '', failed = false;
   const section = document.querySelector('#debts-section');
   const details = document.querySelector('#debt-details');
@@ -39,25 +40,36 @@ window.TasklineDebts = (() => {
       <p class="debt-status ${failed ? 'error' : ''}" role="status">${escapeHtml(message)}</p><div class="debt-dialog-footer">${button('close-details', w('إغلاق التفاصيل', 'Close details'))}</div>`;
   }
 
+  function contactCard(list, index) {
+    const controls = `<div class="debt-order-controls" aria-label="${w('ترتيب الجهة', 'Contact order')}">
+      ${button('move-up', w('↑ فوق', '↑ Up'), list.id, '', index === 0 ? 'disabled' : '')}
+      ${button('move-down', w('↓ تحت', '↓ Down'), list.id, '', index === lists.length - 1 ? 'disabled' : '')}
+      ${button('drag', w('⠿ سحب', '⠿ Drag'), list.id, '', `aria-label="${w('اسحب لترتيب', 'Drag to reorder')} ${escapeHtml(list.title)}"`)}
+    </div>`;
+    return `<article class="debt-card" data-debt-list="${list.id}"><div class="debt-card-heading"><h2>${escapeHtml(list.title)}</h2>${ordering ? '' : button('details', w('التفاصيل', 'Details'), list.id)}</div>
+${ordering ? controls : `${totals(list)}${entries(list, false)}${list.archive_count ? `<div class="debt-archive-shortcut">${button('archive', w('عرض الأرشيف', 'View archive') + ` (${list.archive_count})`, list.id)}</div>` : ''}<div class="debt-actions"><div class="debt-primary-actions">${button('new-entry', w('＋ عملية', '＋ Transaction'), list.id)}${button('settle', w('سداد القائمة', 'Settle list'), list.id, '', list.balance_cents === 0 ? 'disabled' : '')}</div><div class="debt-management-actions">${button('rename', w('تعديل الجهة', 'Rename'), list.id)}${button('clear', w('حذف جميع العمليات', 'Clear all entries'), list.id, '', !list.entries.length ? 'disabled' : '')}${button('delete-list', w('حذف القائمة', 'Delete list'), list.id)}</div></div>`}</article>`;
+  }
+
   function render() {
     if (message && !failed) message = loading ? w('جارٍ تحميل العمليات…', 'Loading transactions…') : w('تم الحفظ.', 'Saved.');
     const owed = lists.reduce((sum, l) => sum + Math.max(0, l.balance_cents), 0);
     const due = lists.reduce((sum, l) => sum + Math.min(0, l.balance_cents), 0);
-    section.innerHTML = `<div class="debt-toolbar"><p>${w('جهة واحدة، قائمة واضحة لكل ما لك وما عليك.', 'One contact, one clear record of what you owe and are owed.')}</p>${button('new-list', w('＋ إضافة جهة', '＋ Add contact'))}</div>
+    section.innerHTML = `<div class="debt-toolbar"><p>${w('جهة واحدة، قائمة واضحة لكل ما لك وما عليك.', 'One contact, one clear record of what you owe and are owed.')}</p><div class="debt-toolbar-actions">${button('order', ordering ? w('تم', 'Done') : w('تعديل الترتيب', 'Edit order'), '', '', `aria-pressed="${ordering}" ${lists.length < 2 && !ordering ? 'disabled' : ''}`)}${ordering ? '' : button('new-list', w('＋ إضافة جهة', '＋ Add contact'))}</div></div>
       <p class="debt-hint">${w('الموجب (+) دين عليك، والسالب (−) مبلغ لك. استخدم عملة واحدة لكل القوائم. العمليات المسدّدة في الأرشيف؛ المجاميع هنا للعمليات الحالية فقط.', 'Positive (+): you owe. Negative (−): owed to you. Use one currency across all lists. Settled entries are in the archive; these totals show current entries only.')}</p>
       <div class="debt-summary"><span>${w('إجمالي عليك', 'Total you owe')}${money(owed)}</span><span>${w('إجمالي لك', 'Total owed to you')}${money(due)}</span><span>${w('الصافي العام', 'Overall net')}${money(owed + due)}</span></div>
       <p class="debt-status ${failed ? 'error' : ''}" role="${failed ? 'alert' : 'status'}">${escapeHtml(message)}</p>
       ${failed ? button('reload', w('إعادة المحاولة', 'Retry')) : ''}
-      <div class="debt-lists">${lists.map(list => `<article class="debt-card" data-debt-list="${list.id}"><div class="debt-card-heading"><h2>${escapeHtml(list.title)}</h2>${button('details', w('التفاصيل', 'Details'), list.id)}</div>
-        ${totals(list)}${entries(list, false)}${list.archive_count ? `<div class="debt-archive-shortcut">${button('archive', w('عرض الأرشيف', 'View archive') + ` (${list.archive_count})`, list.id)}</div>` : ''}<div class="debt-actions"><div class="debt-primary-actions">${button('new-entry', w('＋ عملية', '＋ Transaction'), list.id)}${button('settle', w('سداد القائمة', 'Settle list'), list.id, '', list.balance_cents === 0 ? 'disabled' : '')}</div><div class="debt-management-actions">${button('rename', w('تعديل الجهة', 'Rename'), list.id)}${button('clear', w('حذف جميع العمليات', 'Clear all entries'), list.id, '', !list.entries.length ? 'disabled' : '')}${button('delete-list', w('حذف القائمة', 'Delete list'), list.id)}</div></div></article>`).join('') || `<div class="empty-state"><div class="empty-mark" aria-hidden="true">＄</div><p>${w('ابدأ بإضافة جهة', 'Start by adding a contact')}</p><span>${w('مثل: صديقي، العمل، البقالة.', 'For example: a friend, work, or the grocery store.')}</span></div>`}</div>`;
+      ${ordering ? `<p class="debt-hint">${w('حرّك الجهات فوق أو تحت، أو اسحب من زر السحب. يُحفظ الترتيب تلقائيًا.', 'Move contacts up or down, or use the drag handle. Changes save automatically.')}</p>` : ''}
+      <div class="debt-lists${ordering ? ' debt-ordering' : ''}">${lists.map(contactCard).join('') || `<div class="empty-state"><div class="empty-mark" aria-hidden="true">＄</div><p>${w('ابدأ بإضافة جهة', 'Start by adding a contact')}</p><span>${w('مثل: صديقي، العمل، البقالة.', 'For example: a friend, work, or the grocery store.')}</span></div>`}</div>`;
     if (details.open) renderDetails();
   }
 
   async function load() {
     if (busy) return;
+    finishDrag(true);
     loading = true;
     const request = ++generation, space = workspace;
-    if (loadedSpace !== space) { lists = []; loadedSpace = null; resetDialogs(); }
+    if (loadedSpace !== space) { ordering = false; lists = []; loadedSpace = null; resetDialogs(); }
     message = w('جارٍ تحميل العمليات…', 'Loading transactions…'); failed = false; render();
     try {
       const data = await api('/api/debts');
@@ -72,7 +84,7 @@ window.TasklineDebts = (() => {
   }
 
   function resetDialogs() { details.close(); editor.close(); settlement.close(); detailId = null; editing = null; settling = null; }
-  function leave() { ++generation; loading = false; resetDialogs(); }
+  function leave() { finishDrag(true); ordering = false; ++generation; loading = false; resetDialogs(); }
 
   function openEditor(list, entry, rename = false) {
     const isList = !list || rename;
@@ -108,7 +120,8 @@ window.TasklineDebts = (() => {
       if (space !== workspace) return true;
       ++generation;
       const id = Number(path.split('/')[3]);
-      if (result.id) lists = [result, ...lists.filter(l => l.id !== result.id)].sort((a,b) => b.id-a.id);
+      if (Array.isArray(result)) lists = result;
+      else if (result.id) lists = [result, ...lists.filter(l => l.id !== result.id)].sort((a,b) => a.position-b.position || b.id-a.id);
       else lists = lists.filter(l => l.id !== id);
       message = w('تم الحفظ.', 'Saved.'); failed = false;
       return true;
@@ -126,13 +139,98 @@ window.TasklineDebts = (() => {
     }
   }
 
+  async function saveOrder(ordered, focusId, control = 'drag') {
+    if (busy || loading || !ordering || loadedSpace !== workspace) return;
+    const space = workspace;
+    const saved = await mutate('/api/debts/reorder', 'PUT', {ids: ordered.map(list => list.id)});
+    if (space !== workspace || currentView !== 'debts' || !ordering) return;
+    const card = section.querySelector(`[data-debt-list="${focusId}"]`);
+    const target = card?.querySelector(`[data-debt-action="${control}"]`);
+    (target?.disabled ? card.querySelector('[data-debt-action=drag]') : target)?.focus({preventScroll: true});
+    if (saved) announcer.textContent = w('تم حفظ ترتيب الجهات.', 'Contact order saved.');
+  }
+
+  function moveContact(id, offset) {
+    const index = lists.findIndex(list => list.id === id), target = index + offset;
+    if (index < 0 || target < 0 || target >= lists.length) return;
+    const ordered = [...lists];
+    [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
+    return saveOrder(ordered, id, offset < 0 ? 'move-up' : 'move-down');
+  }
+
+  function placeDrag() {
+    if (!drag?.moved) return;
+    const target = document.elementFromPoint(drag.x, drag.y)?.closest('.debt-card');
+    if (!target || target === drag.card || target.parentElement !== drag.card.parentElement) return;
+    const box = target.getBoundingClientRect();
+    const anchor = drag.y > box.top + box.height / 2 ? target.nextSibling : target;
+    if (anchor !== drag.card) target.parentElement.insertBefore(drag.card, anchor);
+  }
+
+  function scrollDrag() {
+    if (!drag?.moved) return;
+    if (workspace !== drag.space || currentView !== 'debts') { finishDrag(true); return; }
+    const top = document.querySelector('.app-header').getBoundingClientRect().bottom + 48;
+    const bottom = document.querySelector('.bottom-nav').getBoundingClientRect().top - 48;
+    const distance = drag.y < top ? -10 : drag.y > bottom ? 10 : 0;
+    if (distance) { window.scrollBy(0, distance); placeDrag(); }
+    drag.frame = requestAnimationFrame(scrollDrag);
+  }
+
+  function finishDrag(cancelled = false) {
+    const previous = drag;
+    if (!previous) return;
+    drag = null;
+    cancelAnimationFrame(previous.frame);
+    if (section.hasPointerCapture(previous.pointerId)) section.releasePointerCapture(previous.pointerId);
+    previous.card.classList.remove('debt-dragging');
+    if (workspace !== previous.space || currentView !== 'debts') return;
+    if (cancelled) { render(); return; }
+    const ids = [...section.querySelectorAll('[data-debt-list]')].map(card => Number(card.dataset.debtList));
+    if (previous.moved && ids.some((id, index) => id !== lists[index]?.id)) {
+      saveOrder(ids.map(id => lists.find(list => list.id === id)), Number(previous.card.dataset.debtList));
+    }
+  }
+
+  section.addEventListener('pointerdown', event => {
+    if (busy || loading || drag || !ordering || event.button !== 0 ||
+        !event.target.closest('[data-debt-action=drag]')) return;
+    event.preventDefault();
+    drag = {card: event.target.closest('.debt-card'), space: workspace, pointerId: event.pointerId,
+      x: event.clientX, y: event.clientY, startY: event.clientY, moved: false};
+    section.setPointerCapture(event.pointerId);
+  });
+  section.addEventListener('pointermove', event => {
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    drag.x = event.clientX; drag.y = event.clientY;
+    if (!drag.moved && Math.abs(drag.y - drag.startY) >= 6) {
+      drag.moved = true;
+      drag.card.classList.add('debt-dragging');
+      scrollDrag();
+    }
+    placeDrag();
+  });
+  section.addEventListener('pointerup', event => { if (drag?.pointerId === event.pointerId) finishDrag(); });
+  section.addEventListener('pointercancel', event => { if (drag?.pointerId === event.pointerId) finishDrag(true); });
+  section.addEventListener('lostpointercapture', event => { if (drag?.pointerId === event.pointerId) finishDrag(true); });
+  section.addEventListener('keydown', event => {
+    const handle = event.target.closest('[data-debt-action=drag]');
+    if (handle && ordering && !drag && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+      event.preventDefault();
+      moveContact(Number(handle.dataset.list), event.key === 'ArrowUp' ? -1 : 1);
+    }
+  });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && drag) finishDrag(true); });
+
   async function action(event) {
     const target = event.target.closest('[data-debt-action]');
-    if (!target || busy) return;
+    if (!target || target.disabled || busy || loading || drag) return;
     const act = target.dataset.debtAction;
     const list = lists.find(l => l.id === Number(target.dataset.list));
     const entry = list?.entries.find(e => e.id === Number(target.dataset.entry));
     if (act === 'reload') return load();
+    if (act === 'order') { ordering = !ordering; render(); section.querySelector('[data-debt-action=order]')?.focus(); return; }
     if (act === 'close-settle') { settlement.close(); settling = null; return; }
     if (act === 'confirm-settle') {
       if (!settling || settling.space !== workspace) return;
@@ -146,6 +244,7 @@ window.TasklineDebts = (() => {
     if (!list || loadedSpace !== workspace) return;
     if (act === 'details' || act === 'archive') { detailId = list.id; detailMode = act === 'archive' || !list.current_count && list.archive_count ? 'archive' : 'current'; renderDetails(); details.showModal(); return; }
     if (act === 'show-current' || act === 'show-archive') { detailMode = act === 'show-archive' ? 'archive' : 'current'; renderDetails(); details.querySelector(`[data-debt-action="${act}"]`)?.focus(); return; }
+    if (act === 'move-up' || act === 'move-down') return moveContact(list.id, act === 'move-up' ? -1 : 1);
     if (act === 'rename') return openEditor(list, null, true);
     if (act === 'new-entry' || act === 'edit-entry') return openEditor(list, entry);
     const base = `/api/debts/${list.id}`;
@@ -169,6 +268,6 @@ window.TasklineDebts = (() => {
     const path = '/api/debts' + (listId ? '/' + listId : '') + (isList ? '' : '/entries' + (entryId ? '/' + entryId : ''));
     if (await mutate(path, isList ? listId ? 'PUT' : 'POST' : entryId ? 'PUT' : 'POST', payload)) editor.close();
   });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && currentView === 'debts' && !busy && !editor.open && !details.open && !settlement.open) load(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && currentView === 'debts' && !busy && !drag && !editor.open && !details.open && !settlement.open) load(); });
   return {name, load, render, leave};
 })();
