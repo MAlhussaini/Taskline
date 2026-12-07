@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'taskline-shell-v33';
+const SHELL_CACHE = 'taskline-shell-v34';
 const APP_SHELL = [
   '/',
   '/storage.js?v=1',
@@ -10,8 +10,8 @@ const APP_SHELL = [
   '/theme.js?v=3',
   '/theme.css?v=4',
   '/settings.css?v=1',
-  '/debts.css?v=3',
-  '/debts.js?v=4',
+  '/debts.css?v=4',
+  '/debts.js?v=5',
   '/settings.js?v=5',
   '/task-order.js?v=4',
   '/calendar-utils.js?v=4',

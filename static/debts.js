@@ -8,6 +8,8 @@ window.TasklineDebts = (() => {
   const w = (ar, en) => language === 'ar' ? ar : en;
   const name = () => w('العمليات المالية', 'Finances');
   const money = (cents, signed = true) => `<bdi dir="ltr" class="debt-amount ${signed && cents > 0 ? 'debt-positive' : signed && cents < 0 ? 'debt-negative' : ''}">${signed && cents > 0 ? '+' : signed && cents < 0 ? '−' : ''}${new Intl.NumberFormat(language === 'ar' ? 'ar-SA' : 'en', {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(Math.abs(cents) / 100)}</bdi>`;
+  // Round 15% once, to the nearest cent, for both preview and history.
+  const taxCents = cents => Math.floor((Math.abs(cents) * 15 + 50) / 100);
   const day = () => toISO(new Date());
   const button = (action, label, listId = '', entryId = '', extra = '') => `<button type="button" data-debt-action="${action}" data-list="${listId}" data-entry="${entryId}" ${extra} ${busy || loading ? 'disabled' : ''}>${label}</button>`;
   const entryTitle = e => e.kind === 'settlement' && e.title === 'Settlement' ? w('سداد القائمة', 'List settlement') : e.title;
@@ -18,7 +20,7 @@ window.TasklineDebts = (() => {
     if (archived) rows.reverse();
     return rows.length ? `<ul class="debt-entries">${rows.map(e => `<li data-debt-entry="${e.id}" class="${e.kind === 'settlement' ? 'debt-settlement' : ''}">
       <div class="debt-entry-copy"><strong>${escapeHtml(entryTitle(e))}</strong>${full ? `<small><time datetime="${e.entry_date}">${new Intl.DateTimeFormat(language === 'ar' ? 'ar-SA-u-ca-gregory' : 'en', {dateStyle: 'medium'}).format(new Date(e.entry_date + 'T12:00:00'))}</time>${e.kind === 'settlement' ? ' · ' + w('سداد', 'Settlement') : ''}</small>` : ''}</div>
-      ${money(e.amount_cents)}<div class="debt-entry-actions">${button('edit-entry', w('تعديل', 'Edit'), list.id, e.id)}${button('delete-entry', w('حذف', 'Delete'), list.id, e.id)}</div>
+      ${archived && e.kind === 'settlement' ? `<div class="debt-entry-amount">${money(e.amount_cents)}<small class="debt-entry-tax">${w('شامل ضريبة 15٪', 'Including 15% tax')}${money(Math.abs(e.amount_cents) + taxCents(e.amount_cents), false)}</small></div>` : money(e.amount_cents)}<div class="debt-entry-actions">${button('edit-entry', w('تعديل', 'Edit'), list.id, e.id)}${button('delete-entry', w('حذف', 'Delete'), list.id, e.id)}</div>
     </li>`).join('')}</ul>` : `<p class="debt-empty">${archived ? w('لا توجد عمليات مسدّدة في الأرشيف.', 'No settled entries in the archive.') : list.archive_count ? w('لا توجد عمليات حالية. العمليات المسدّدة محفوظة في الأرشيف.', 'No current transactions. Settled entries are saved in the archive.') : w('لا توجد عمليات حالية للعرض. يمكنك إضافة عملية أو مراجعة التفاصيل.', 'No current transactions to show. Add an entry or check details.')}</p>`;
   }
 
@@ -85,8 +87,7 @@ window.TasklineDebts = (() => {
 
   function openSettlement(list) {
     const base = Math.abs(list.balance_cents);
-    // Round 15% once, to the nearest cent, with integer arithmetic.
-    const tax = Math.floor((base * 15 + 50) / 100);
+    const tax = taxCents(base);
     settling = {listId: list.id, balance: list.balance_cents, space: workspace};
     settlement.innerHTML = `<div class="dialog-heading"><div><small>${w('سداد القائمة', 'Settle list')}</small><h2 id="debt-settle-title">${escapeHtml(list.title)}</h2></div>${button('close-settle', '×', '', '', `class="dialog-close" aria-label="${w('إغلاق', 'Close')}"`)}</div>
       <p class="debt-settle-direction">${direction(list.balance_cents)}</p>

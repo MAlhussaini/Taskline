@@ -23,7 +23,7 @@
 .debt-entry-copy { grid-area:copy; min-width:0; overflow-wrap:anywhere; }
 .debt-entry-copy strong { font-size:14px; font-weight:500; line-height:1.7; }
 .debt-entry-copy small { display:block; color:var(--muted); font-size:12px; margin-top:4px; line-height:1.6; }
-.debt-entries li > .debt-amount { grid-area:amount; text-align:center; }
+.debt-entries li > :is(.debt-amount,.debt-entry-amount) { grid-area:amount; text-align:center; }
 .debt-entry-actions { grid-area:actions; display:flex; gap:8px; justify-content:flex-start; }
 .debt-entry-actions button { flex:1; }
 .debt-actions { display:grid; gap:10px; margin-top:18px; }
@@ -60,7 +60,7 @@
 @media(max-width:600px) {
   .debt-card { padding:16px; }
   .debt-entries li { grid-template-columns:minmax(0,1fr) 108px; grid-template-areas:'copy amount' 'actions amount'; gap:8px 12px; }
-  .debt-entries li > .debt-amount { align-self:start; }
+  .debt-entries li > :is(.debt-amount,.debt-entry-amount) { align-self:start; }
   .debt-entry-actions { width:max-content; max-width:100%; }
   .debt-entry-actions button { padding:8px 12px; }
   .debt-management-actions button { padding:8px 6px; min-height:48px; }
@@ -78,3 +78,7 @@
 #debt-details .debt-history-tabs [aria-pressed="true"] { color:var(--on-primary,#fff); background:var(--green); border-color:var(--green); }
 .debt-archive-shortcut { display:flex; justify-content:flex-start; margin-top:12px; }
 .debt-history-panel { min-width:0; }
+
+.debt-entry-amount { min-width:0; }
+.debt-entry-tax { display:block; margin-top:4px; color:var(--muted); font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+.debt-entry-tax .debt-amount { font-size:12px; font-weight:600; }
