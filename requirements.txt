@@ -1,1 +1,4 @@
-# Taskline uses only the Python standard library at runtime.
+mcp==2.4.1
+authlib==1.10.0
+uvicorn==0.58.0
+jsonschema==4.26.0

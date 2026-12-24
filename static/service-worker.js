@@ -1,21 +1,21 @@
-const SHELL_CACHE = 'taskline-shell-v36';
+const SHELL_CACHE = 'taskline-shell-v37';
 const APP_SHELL = [
   '/',
   '/storage.js?v=1',
-  '/auth.js?v=2',
+  '/auth.js?v=3',
   '/account.html',
   '/account.css?v=1',
-  '/account-page.js?v=4',
+  '/account-page.js?v=5',
   '/styles.css?v=23',
   '/theme.js?v=3',
   '/theme.css?v=4',
   '/settings.css?v=1',
   '/debts.css?v=6',
   '/debts.js?v=7',
-  '/settings.js?v=5',
+  '/settings.js?v=6',
   '/task-order.js?v=4',
   '/calendar-utils.js?v=4',
-  '/app.js?v=33',
+  '/app.js?v=34',
   '/manifest.webmanifest',
   '/icon-192.png',
   '/icon-512.png',
@@ -43,7 +43,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/uploads/')) return;
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/uploads/') || ['/oauth/', '/.well-known/', '/mcp', '/ai-authorize.html'].some(prefix => url.pathname.startsWith(prefix))) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(

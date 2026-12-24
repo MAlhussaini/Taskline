@@ -16,6 +16,7 @@ from urllib.parse import parse_qs, urlparse
 from accounts import Accounts, CURRENT_USER, protected, security_headers
 from local_backup import Backups
 import debts
+import ai_data
 
 
 ROOT = Path(__file__).resolve().parent
@@ -129,6 +130,8 @@ def completion_stamp_for_day(task_date: str, timezone_name: str, day_start_minut
 
 
 def connect() -> sqlite3.Connection:
+    if ai_data.TRANSACTION.get() is not None:
+        return ai_data.TRANSACTION.get()
     user = CURRENT_USER.get()
     path = ACCOUNT_STORE.user_paths(user)[0] if user else DB_PATH
     db = sqlite3.connect(path, timeout=30)
@@ -287,6 +290,7 @@ def initialize_database() -> None:
             )"""
         )
         db.execute("CREATE INDEX IF NOT EXISTS idx_checklist_items_list ON checklist_items(checklist_id, position)")
+        ai_data.initialize(db)
 
 
 def valid_date(value: object) -> str:
@@ -684,9 +688,16 @@ class TodoHandler(BaseHTTPRequestHandler):
         super().end_headers()
 
     def send_json(self, payload: object, status: int = 200) -> None:
+        revision = None
+        if CURRENT_USER.get() and not urlparse(self.path).path.startswith(('/api/auth/','/api/admin/')):
+            with connect() as db:
+                revision = ai_data.revision(db)
         body = json.dumps(payload).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        if revision is not None:
+            self.send_header("X-Taskline-Revision", str(revision))
+            self.send_header("ETag", f'"{revision}"')
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -1802,12 +1813,6 @@ if __name__ == "__main__":
     initialize_accounts()
     host = os.environ.get("TASKLINE_HOST", "0.0.0.0")
     port = int(os.environ.get("TASKLINE_PORT", "8000"))
-    server = ThreadingHTTPServer((host, port), TodoHandler)
-    print(f"Taskline is running at http://{host}:{port}")
-    print("Press Ctrl+C to stop it.")
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        print("\nTaskline stopped.")
-    finally:
-        server.server_close()
+    import sys
+    import ai_server
+    ai_server.run(sys.modules[__name__],host,port)

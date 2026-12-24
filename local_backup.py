@@ -137,6 +137,8 @@ class Backups:
             with sqlite3.connect(self.database) as db:
                 if db.execute("SELECT 1 FROM sqlite_master WHERE name='auth_sessions'").fetchone():
                     db.execute('UPDATE auth_sessions SET revoked=1')
+                if db.execute("SELECT 1 FROM sqlite_master WHERE name='oauth_grants'").fetchone():
+                    db.execute('UPDATE oauth_grants SET revoked=1')
             return {'ok':True,'safety_backup':safety['id'],'sessions_revoked':True}
 
 

@@ -561,7 +561,11 @@ async function api(path, options = {}) {
   if (!await window.TasklineSession) throw new Error('Session unavailable');
   const separator = path.includes('?') ? '&' : '?';
   const scopedPath = path.startsWith('/api/') ? `${path}${separator}workspace=${encodeURIComponent(workspace)}&timezone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}` : path;
-  const response = await fetch(scopedPath, { headers: { 'Content-Type': 'application/json' }, ...options });
+  const headers = new Headers(options.headers || {'Content-Type': 'application/json'});
+  if (options.method && options.method !== 'GET' && Number.isInteger(window.TasklineDataRevision)) headers.set('If-Match', `"${window.TasklineDataRevision}"`);
+  const response = await fetch(scopedPath, { ...options, headers });
+  const revision = response.headers.get('X-Taskline-Revision');
+  if (revision !== null) window.TasklineDataRevision = Math.max(window.TasklineDataRevision || 0, Number(revision));
   const payload = await response.json();
   if (!response.ok) throw new Error(payload.error || 'Something went wrong');
   return payload;
@@ -2112,3 +2116,29 @@ setupPwa();
     banner.hidden = false;
   }
 })();
+
+// Refresh visible data after external edits, without replacing an in-progress form.
+let externalRefreshBusy = false;
+setInterval(async () => {
+  if (document.hidden || externalRefreshBusy || !window.tasklineReady || document.querySelector('dialog[open]') ||
+      document.activeElement?.matches('input,textarea,select,[contenteditable=true]') ||
+      document.querySelector('.debt-ordering') || currentView === 'settings') return;
+  externalRefreshBusy = true;
+  try {
+    const response = await fetch('/api/ai/revision', {cache:'no-store'});
+    if (!response.ok) return;
+    const {revision} = await response.json();
+    if (Number.isInteger(window.TasklineDataRevision) && revision !== window.TasklineDataRevision) {
+      if (currentView === 'debts') await TasklineDebts.load();
+      else if (currentView === 'lists') await loadLists();
+      else if (currentView === 'routines') await loadRoutines();
+      else if (currentView === 'day' || currentView === 'inbox') {
+        await Promise.all([loadTasks(),loadActiveDays(),loadOverdue()]);
+        if (currentView === 'inbox' && inboxSubView === 'dreams') await loadDreams();
+        if (currentView === 'inbox' && inboxSubView === 'history') await loadHistory();
+      }
+      window.TasklineDataRevision = revision;
+    }
+  } catch { /* The next poll retries when connectivity returns. */ }
+  finally { externalRefreshBusy = false; }
+}, 5000);

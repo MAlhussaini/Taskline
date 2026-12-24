@@ -1,0 +1,231 @@
+"""Real HTTP/OAuth + official external MCP client; temporary databases only."""
+import concurrent.futures
+import hashlib
+import http.client
+import importlib.util
+import json
+import os
+from pathlib import Path
+import secrets
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from urllib.parse import urlencode, urlsplit, parse_qs
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from accounts import COOKIE,password_hash
+from authlib.oauth2.rfc7636 import create_s256_code_challenge
+
+
+class Integration(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp=tempfile.TemporaryDirectory(prefix='taskline-ai-test-')
+        cls.root=Path(cls.temp.name)
+        spec=importlib.util.spec_from_file_location('ai_test_app',ROOT/'app.py')
+        cls.app=importlib.util.module_from_spec(spec);spec.loader.exec_module(cls.app)
+        cls.app.DB_PATH=cls.root/'tasks.db';cls.app.UPLOAD_DIR=cls.root/'uploads'
+        cls.app.initialize_database()
+        cls.store=cls.app.initialize_accounts('owner@example.test',cls.root/'state',cls.root/'backups')
+        with cls.store.connect() as db:
+            db.execute('UPDATE auth_users SET password_hash=? WHERE is_owner=1',(password_hash('test-only-password'),))
+        cls.other=cls.store.create_user({'email':'other@example.test','password':'test-only-password'})
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1',0));cls.port=sock.getsockname()[1]
+        cls.origin=f'http://127.0.0.1:{cls.port}'
+        cls.env={**os.environ,'TASKLINE_DB':str(cls.app.DB_PATH),'TASKLINE_STATE_DIR':str(cls.root/'state'),
+            'TASKLINE_BACKUP_DIR':str(cls.root/'backups'),'TASKLINE_DATA_DIR':str(cls.root),'TASKLINE_OWNER_EMAIL':'owner@example.test',
+            'TASKLINE_HOST':'127.0.0.1','TASKLINE_PORT':str(cls.port),'TASKLINE_PUBLIC_URL':cls.origin,'TASKLINE_ALLOW_HTTP_LOOPBACK':'1',
+            'TASKLINE_REFRESH_CONCURRENCY_SECONDS':'5'}
+        cls.start()
+        status,headers,_=cls.http('POST','/api/auth/login',{'email':'owner@example.test','password':'test-only-password'})
+        assert status==200
+        cls.cookie=headers['set-cookie'].split(';')[0]
+        status,headers,_=cls.http('POST','/api/auth/login',{'email':'other@example.test','password':'test-only-password'})
+        assert status==200
+        cls.other_cookie=headers['set-cookie'].split(';')[0]
+
+    @classmethod
+    def start(cls):
+        cls.log=(cls.root/'server.log').open('ab')
+        cls.process=subprocess.Popen([sys.executable,str(ROOT/'app.py')],env=cls.env,cwd=ROOT,stdout=cls.log,stderr=cls.log)
+        for _ in range(150):
+            if cls.process.poll() is not None:
+                raise AssertionError((cls.root/'server.log').read_text())
+            try:
+                if cls.http('GET','/.well-known/oauth-authorization-server')[0]==200:return
+            except OSError:pass
+            time.sleep(.1)
+        raise AssertionError('Server failed to start')
+
+    @classmethod
+    def stop(cls):
+        cls.process.terminate();cls.process.wait(timeout=15);cls.log.close()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.stop();cls.temp.cleanup()
+
+    @classmethod
+    def http(cls,method,path,data=None,token=None,cookie=None,form=False,extra=None):
+        headers={'Origin':cls.origin,**(extra or {})}
+        if token:headers['Authorization']='Bearer '+token
+        if cookie:headers['Cookie']=cookie
+        raw=None
+        if data is not None:
+            headers['Content-Type']='application/x-www-form-urlencoded' if form else 'application/json'
+            raw=urlencode(data) if form else json.dumps(data)
+        conn=http.client.HTTPConnection('127.0.0.1',cls.port,timeout=20)
+        conn.request(method,path,body=raw,headers=headers)
+        response=conn.getresponse();body=response.read();status=response.status;head=dict(response.getheaders());head={k.lower():v for k,v in head.items()};conn.close()
+        try:body=json.loads(body)
+        except ValueError:body=body.decode()
+        return status,head,body
+
+    def authorize(self,scope='tasks:read tasks:write tasks:delete projects:read projects:write reports:read',cookie=None):
+        redirect='http://127.0.0.1:49876/callback'
+        status,_,client=self.http('POST','/oauth/register',{'client_name':'External regression client','application_type':'native','redirect_uris':[redirect],
+            'token_endpoint_auth_method':'none','scope':scope})
+        self.assertEqual(status,201,client)
+        verifier=secrets.token_urlsafe(48)
+        params={'client_id':client['client_id'],'redirect_uri':redirect,'scope':scope,'response_type':'code',
+            'resource':self.origin+'/mcp','state':'test-state','code_challenge_method':'S256','code_challenge':create_s256_code_challenge(verifier)}
+        status,headers,_=self.http('GET','/oauth/authorize?'+urlencode(params));self.assertEqual(status,302)
+        pending=parse_qs(urlsplit(headers['location']).query)['request'][0]
+        status,_,consent=self.http('GET','/api/ai/authorize?request='+pending,cookie=cookie or self.cookie);self.assertEqual(status,200,consent)
+        status,_,approved=self.http('POST','/api/ai/authorize',{'request':pending,'scope':scope,'approve':True},cookie=cookie or self.cookie);self.assertEqual(status,200,approved)
+        response=parse_qs(urlsplit(approved['redirect_uri']).query)
+        self.assertEqual(response['iss'],[self.origin]);self.assertEqual(response['state'],['test-state'])
+        data={'grant_type':'authorization_code','code':response['code'][0],'client_id':client['client_id'],'redirect_uri':redirect,'code_verifier':verifier,'resource':self.origin+'/mcp'}
+        status,_,pair=self.http('POST','/oauth/token',data,form=True);self.assertEqual(status,200,pair)
+        self.assertEqual(self.http('POST','/oauth/token',data,form=True)[0],400)
+        return client,pair
+
+    def tool(self,name,args,token,expected=200):
+        status,headers,data=self.http('POST','/api/v1/tools/'+name,args,token=token)
+        self.assertEqual(status,expected,data)
+        self.assertIn('x-request-id',headers)
+        return data
+
+    def test_end_to_end_and_restart(self):
+        client,pair=self.authorize();token=pair['access_token']
+        baseline=self.tool('get_today_tasks',{},token)
+        result=self.tool('create_task',{'title':'External integration fixture','task_date':'2026-12-24','base_revision':baseline['revision'],'request_id':'create-fixture-1'},token)
+        self.assertTrue(result['ok']);task=result['data']
+        replay=self.tool('create_task',{'title':'External integration fixture','task_date':'2026-12-24','base_revision':baseline['revision'],'request_id':'create-fixture-1'},token)
+        self.assertTrue(replay['replayed']);self.assertEqual(replay['data']['id'],task['id'])
+        self.tool('create_task',{'title':'Different','base_revision':result['revision'],'request_id':'create-fixture-1'},token,409)
+        status,_,rows=self.http('GET','/api/tasks?date=2026-12-24',cookie=self.cookie)
+        self.assertEqual(status,200);self.assertIn(task['id'],[row['id'] for row in rows])
+        current=self.tool('get_task',{'id':task['id']},token)
+        changed=self.tool('update_task',{'id':task['id'],'title':'Edited by external client','expected_version':current['data']['record_version'],
+            'base_revision':current['revision'],'request_id':'update-fixture-1'},token)
+        # A stale browser edit cannot overwrite the AI edit.
+        status,_,error=self.http('PUT',f"/api/tasks/{task['id']}",{'title':'stale browser'},cookie=self.cookie,extra={'If-Match':f'"{current["revision"]}"'})
+        self.assertEqual(status,409,error)
+        current=self.tool('get_task',{'id':task['id']},token)
+        done=self.tool('complete_task',{'id':task['id'],'base_revision':current['revision'],'expected_version':current['data']['record_version'],'request_id':'complete-fixture-1'},token)
+        self.assertEqual(done['data']['completed'],1)
+        self.tool('reopen_task',{'id':task['id'],'base_revision':current['revision'],'expected_version':current['data']['record_version'],'request_id':'stale-fixture-1'},token,409)
+        # A different account with its own OAuth grant cannot read the task.
+        _,other=self.authorize(cookie=self.other_cookie)
+        self.tool('get_task',{'id':task['id']},other['access_token'],404)
+        _,readonly=self.authorize('tasks:read')
+        self.tool('delete_task',{'id':task['id'],'base_revision':done['revision'],'expected_version':done['data']['record_version'],'request_id':'forbidden-delete'},readonly['access_token'],403)
+        # Sensitive operation cannot be approved using a bearer token.
+        current=self.tool('get_task',{'id':task['id']},token)
+        deletion={'id':task['id'],'base_revision':current['revision'],'expected_version':current['data']['record_version'],'request_id':'delete-fixture-1'}
+        pending=self.tool('delete_task',deletion,token,409)['error']
+        self.assertEqual(pending['code'],'confirmation_required')
+        self.assertEqual(self.http('POST','/api/ai/approvals',{'id':pending['confirmation_id'],'approve':True},token=token)[0],401)
+        self.assertEqual(self.http('POST','/api/ai/approvals',{'id':pending['confirmation_id'],'approve':True},cookie=self.other_cookie)[0],404)
+        self.assertEqual(self.http('POST','/api/ai/approvals',{'id':pending['confirmation_id'],'approve':True},cookie=self.cookie)[0],200)
+        deleted=self.tool('delete_task',deletion|{'confirmation_id':pending['confirmation_id']},token)
+        self.assertTrue(deleted['ok']);self.tool('get_task',{'id':task['id']},token,404)
+        self.stop();self.start()
+        self.tool('list_projects',{},token)
+        # Simulate access expiry in the isolated store, then rotate and continue.
+        with self.store.connect() as db:db.execute("UPDATE oauth_tokens SET expires_at=0 WHERE hash=?",(hashlib.sha256(token.encode()).hexdigest(),))
+        self.tool('list_tasks',{},token,401)
+        data={'grant_type':'refresh_token','refresh_token':pair['refresh_token'],'client_id':client['client_id'],'resource':self.origin+'/mcp'}
+        status,_,rotated=self.http('POST','/oauth/token',data,form=True);self.assertEqual(status,200,rotated)
+        self.assertNotEqual(rotated['refresh_token'],pair['refresh_token']);self.tool('list_tasks',{},rotated['access_token'])
+        with self.store.connect() as db:db.execute('UPDATE oauth_tokens SET used_at=? WHERE hash=?',(int(time.time())-10,hashlib.sha256(pair['refresh_token'].encode()).hexdigest()))
+        self.assertEqual(self.http('POST','/oauth/token',data,form=True)[0],400)
+        self.tool('list_tasks',{},rotated['access_token'],401)
+        print('PASS HTTP OAuth flow, scopes, isolation, idempotency, versions, approval, restart, expiry, rotation and replay revocation',flush=True)
+
+    def test_external_official_mcp_client(self):
+        # This client runs in a separate process and discovers OAuth and tools over HTTP.
+        result=subprocess.run([sys.executable,str(ROOT/'tests/ai-external-client.py')],input=json.dumps({'origin':self.origin,'cookie':self.cookie,'database':str(self.app.DB_PATH)}),
+            text=True,capture_output=True,timeout=90)
+        self.assertEqual(result.returncode,0,result.stdout+'\n'+result.stderr+'\n'+(self.root/'server.log').read_text()[-5000:])
+        print(result.stdout,flush=True)
+
+    def test_concurrent_refresh_and_scope_changes(self):
+        client,pair=self.authorize('tasks:read tasks:write')
+        data={'grant_type':'refresh_token','refresh_token':pair['refresh_token'],'client_id':client['client_id'],'resource':self.origin+'/mcp'}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            results=list(pool.map(lambda _:self.http('POST','/oauth/token',data,form=True),range(2)))
+        self.assertEqual(sorted(r[0] for r in results),[200,400])
+        winner=next(r[2] for r in results if r[0]==200)
+        self.tool('list_tasks',{},winner['access_token'])
+        status,_,connections=self.http('GET','/api/ai/connections',cookie=self.cookie)
+        grant=next(c for c in connections['connections'] if c['client_id']==client['client_id'])
+        self.assertEqual(self.http('PUT','/api/ai/connections/'+grant['id'],{'scope':'tasks:read'},cookie=self.cookie)[0],200)
+        current=self.tool('list_tasks',{},winner['access_token'])
+        self.tool('create_task',{'title':'Forbidden now','request_id':'removed-permission','base_revision':current['revision']},winner['access_token'],403)
+        self.assertEqual(self.http('PUT','/api/ai/connections/'+grant['id'],{'scope':'tasks:read tasks:delete'},cookie=self.cookie)[0],400)
+        self.assertEqual(self.http('DELETE','/api/ai/connections/'+grant['id'],{},cookie=self.other_cookie)[0],404)
+        self.assertEqual(self.http('DELETE','/api/ai/connections/'+grant['id'],{},cookie=self.cookie)[0],200)
+        self.tool('list_tasks',{},winner['access_token'],401)
+        print('PASS concurrent refresh has one winner; reduced permissions and revocation take immediate effect',flush=True)
+
+    def test_redirect_pkce_and_revocation(self):
+        self.assertEqual(self.http('POST','/oauth/register',{'redirect_uris':['http://evil.test/callback']})[0],400)
+        client,pair=self.authorize('tasks:read')
+        self.assertEqual(self.http('GET','/mcp?access_token='+pair['access_token'])[0],400)
+        self.assertEqual(self.http('POST','/oauth/revoke',{'client_id':client['client_id'],'token':pair['refresh_token']},form=True)[0],200)
+        self.tool('list_tasks',{},pair['access_token'],401)
+
+
+    def test_real_entity_tools(self):
+        status,_,schema=self.http('GET','/api/v1/openapi.json')
+        self.assertEqual(status,200,schema)
+        self.assertEqual(schema['openapi'],'3.1.0')
+        self.assertIn('/api/v1/tools/create_task',schema['paths'])
+        from ai_oauth import SCOPES
+        _,pair=self.authorize(' '.join(SCOPES));token=pair['access_token']
+        def read(name,args=None):return self.tool(name,args or {},token)
+        def write(name,args,record=None):
+            revision=read('get_capabilities')['revision']
+            return self.tool(name,args|{'base_revision':revision,'request_id':secrets.token_hex(12)}|({'expected_version':record['record_version']} if record else {}),token)
+        project=write('create_project',{'title':'Real checklist'})['data']
+        item=write('create_list_item',{'list_id':project['id'],'title':'Item'})['data']
+        item=write('update_list_item',{'id':item['id'],'completed':True},item)['data']
+        self.assertEqual(read('get_project',{'id':project['id']})['data']['items'][0]['completed'],1)
+        routine=write('create_routine',{'title':'Real recurrence','start_date':'2026-12-24','frequency':'daily','steps':['First step']})['data']
+        routine=write('update_routine',{'id':routine['id'],'title':'Updated recurrence'},routine)['data']
+        self.assertEqual(read('get_routine',{'id':routine['id']})['data']['title'],'Updated recurrence')
+        dream=write('create_dream',{'title':'Real dream'})['data']
+        dream=write('update_dream',{'id':dream['id'],'description':'Real notes'},dream)['data']
+        item=write('create_dream_item',{'dream_id':dream['id'],'title':'Dream step'})['data']
+        write('update_dream_item',{'id':item['id'],'completed':True},item)
+        self.assertEqual(read('get_dream',{'id':dream['id']})['data']['description'],'Real notes')
+        status,_,_=self.http('PUT','/api/settings',{'features':{'debts':True}},cookie=self.cookie);self.assertEqual(status,200)
+        contact=write('create_financial_contact',{'title':'Test contact'})['data']
+        ledger=write('create_financial_entry',{'list_id':contact['id'],'title':'Signed amount','amount':'7.00','entry_date':'2026-12-24'})['data']
+        contact=read('get_financial_contact',{'id':contact['id']})
+        args={'id':contact['data']['id'],'balance_cents':700,'entry_date':'2026-12-24','expected_version':contact['data']['record_version'],'base_revision':contact['revision'],'request_id':'entity-settlement-test'}
+        pending=self.tool('settle_financial_contact',args,token,409)['error']
+        status,_,_=self.http('POST','/api/ai/approvals',{'id':pending['confirmation_id'],'approve':True},cookie=self.cookie);self.assertEqual(status,200)
+        settled=self.tool('settle_financial_contact',args|{'confirmation_id':pending['confirmation_id']},token)['data']
+        self.assertEqual(settled['balance_cents'],0)
+        self.assertTrue(any(e['kind']=='settlement' for e in settled['entries']))
+        read('get_productivity_summary');read('get_settings')
+        print('PASS real checklist items, recurring definitions, dream notes/items and approved financial settlement through shared business handlers')
+
+if __name__=='__main__':unittest.main()

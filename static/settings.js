@@ -52,6 +52,7 @@ window.TasklineSettings = (() => {
     const status = busy ? words('جارٍ الحفظ…', 'Saving…') : message;
     section.innerHTML = `
       <section class="settings-card"><h2>${words('الحساب', 'Account')}</h2><a href="/account.html">${words('الملف الشخصي، الجلسات وتسجيل الخروج', 'Profile, sessions and sign out')}</a></section>
+      <section class="settings-card"><h2>AI Connections &amp; Integrations</h2><a href="/ai-connections.html">${words('إدارة اتصالات الذكاء الاصطناعي والصلاحيات وسجل العمليات', 'Manage AI connections, permissions and activity')}</a></section>
       <p class="settings-note">${words('الميزات والفوتر وبداية اليوم محفوظة على الخادم ومشتركة بين أجهزتك والمساحتين. الإيقاف يبسط الواجهة ولا يحذف بياناتك. إضافة المهام وتعديلها وإنجازها وحذفها وحفظها تبقى متاحة دائمًا.', 'Features, footer and day boundaries are saved on the server, shared across devices and spaces. Turning features off simplifies the interface without deleting data. Creating, editing, completing, deleting and saving tasks always remain available.')}</p>
       <p id="settings-status" class="settings-status ${failed ? 'error' : ''}" role="${failed ? 'alert' : 'status'}">${escapeHtml(status)}</p>
       ${!loaded ? `<button type="button" id="settings-retry">${words('إعادة تحميل الإعدادات', 'Reload settings')}</button>` : ''}

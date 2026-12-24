@@ -1,0 +1,13 @@
+interface:
+  display_name: "Taskline"
+  short_description: "Manage live Taskline tasks through authorized MCP"
+  default_prompt: "Use $taskline to review my tasks for today and complete the ones I identify."
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "taskline"
+      description: "Taskline account tools with OAuth authorization"
+      transport: "streamable_http"
+      url: "https://taskline-aqr9.onrender.com/mcp"
+policy:
+  allow_implicit_invocation: true

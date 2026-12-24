@@ -337,7 +337,7 @@ def protected(method):
             handler._session_token = token if user else None
             expected = handler.headers.get('X-Taskline-Account')
             if user and expected and expected != str(user['id']):
-                handler.send_json({'error':'Account changed; reload the page'},409)
+                handler.send_json({'error':'Account changed; reload the page', 'code':'account_changed'},409)
                 return
             try:
                 if path.startswith(('/api/auth/','/api/admin/')):
@@ -347,6 +347,15 @@ def protected(method):
                     return
                 context = CURRENT_USER.set(user)
                 try:
+                    import ai_data
+                    with sqlite3.connect(store.user_paths(user)[0]) as revision_db:
+                        has_revision = revision_db.execute("SELECT 1 FROM sqlite_master WHERE name='ai_state'").fetchone()
+                        if has_revision:
+                            current_revision = ai_data.revision(revision_db)
+                            expected_revision = handler.headers.get('If-Match')
+                            if handler.command != 'GET' and expected_revision and expected_revision != f'"{current_revision}"':
+                                handler.send_json({'error':'Data changed. Refresh before saving / تغيّرت البيانات؛ حدّث الصفحة قبل الحفظ', 'code':'version_conflict'},409)
+                                return
                     return method(handler)
                 finally:
                     CURRENT_USER.reset(context)

@@ -21,6 +21,9 @@ class TaskCancellation(unittest.TestCase):
         self.update(parent, completed=True)
         with app.connect() as db:
             # Reconstruct the previous schema in this test's temporary DB only.
+            # Old installations did not have integration revision triggers.
+            for event in ('insert','update','delete'):
+                db.execute(f'DROP TRIGGER IF EXISTS ai_version_tasks_{event}')
             db.execute('ALTER TABLE tasks DROP COLUMN cancelled')
             columns = [row[1] for row in db.execute('PRAGMA table_info(tasks)')]
             projection = ', '.join(columns)

@@ -43,7 +43,8 @@ document.querySelector('#auth-form').onsubmit = event => {
   action(event.submitter || event.target.querySelector('[type=submit]'),async () => {
     await request(`/api/auth/${authMode}`,'POST',fields(event.target));
     changedSession();
-    location.replace('/');
+    const next = new URLSearchParams(location.search).get('next') || '/';
+    location.replace(next === '/ai-connections.html' || /^\/ai-authorize\.html\?request=[A-Za-z0-9_-]+$/.test(next) ? next : '/');
   });
 };
 document.querySelector('#logout').onclick = event => action(event.target,async () => {

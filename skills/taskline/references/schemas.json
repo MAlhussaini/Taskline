@@ -1,0 +1,2940 @@
+{
+  "list_tasks": {
+    "scope": "tasks:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "from_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "to_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "location": {
+          "enum": [
+            "day",
+            "inbox"
+          ]
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 100
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "default": 0
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "search_tasks": {
+    "scope": "tasks:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "from_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "to_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "location": {
+          "enum": [
+            "day",
+            "inbox"
+          ]
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 100
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "default": 0
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "get_today_tasks": {
+    "scope": "tasks:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "from_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "to_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "location": {
+          "enum": [
+            "day",
+            "inbox"
+          ]
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 100
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "default": 0
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "get_upcoming_tasks": {
+    "scope": "tasks:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "from_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "to_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "location": {
+          "enum": [
+            "day",
+            "inbox"
+          ]
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 100
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "default": 0
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "get_completed_tasks": {
+    "scope": "tasks:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "from_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "to_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "location": {
+          "enum": [
+            "day",
+            "inbox"
+          ]
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 100
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "default": 0
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "get_task": {
+    "scope": "tasks:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "get_overdue_tasks": {
+    "scope": "tasks:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "before": {
+          "type": "string",
+          "format": "date"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "create_task": {
+    "scope": "tasks:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "task_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "location": {
+          "enum": [
+            "day",
+            "inbox"
+          ]
+        },
+        "parent_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "planning_kind": {
+          "enum": [
+            "none",
+            "date",
+            "month",
+            "quarter",
+            "year"
+          ]
+        },
+        "planning_value": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 30
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "title",
+        "request_id",
+        "base_revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "create_subtask": {
+    "scope": "tasks:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "parent_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "title",
+        "parent_id",
+        "request_id",
+        "base_revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "update_task": {
+    "scope": "tasks:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "task_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "location": {
+          "enum": [
+            "day",
+            "inbox"
+          ]
+        },
+        "parent_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 60
+        },
+        "label_color": {
+          "enum": [
+            "gray",
+            "red",
+            "orange",
+            "yellow",
+            "green",
+            "blue",
+            "purple",
+            "pink"
+          ]
+        },
+        "starred": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "cancelled": {
+          "type": "boolean"
+        },
+        "follow_until_complete": {
+          "type": "boolean"
+        },
+        "planning_kind": {
+          "enum": [
+            "none",
+            "date",
+            "month",
+            "quarter",
+            "year"
+          ]
+        },
+        "planning_value": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 30
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "complete_task": {
+    "scope": "tasks:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "reopen_task": {
+    "scope": "tasks:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "delete_task": {
+    "scope": "tasks:delete",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmation_id": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "move_task": {
+    "scope": "tasks:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "location": {
+          "enum": [
+            "day",
+            "inbox"
+          ]
+        },
+        "task_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "location",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "set_task_priority": {
+    "scope": "tasks:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "starred": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "starred",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "set_task_due_date": {
+    "scope": "tasks:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "task_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "task_date",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "set_task_label": {
+    "scope": "tasks:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 60
+        },
+        "label_color": {
+          "enum": [
+            "gray",
+            "red",
+            "orange",
+            "yellow",
+            "green",
+            "blue",
+            "purple",
+            "pink"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "list_labels": {
+    "scope": "tasks:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "move_overdue_task": {
+    "scope": "tasks:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "action": {
+          "enum": [
+            "today",
+            "inbox",
+            "ignore",
+            "complete"
+          ]
+        },
+        "target_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "original_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "action",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "archive_task": {
+    "scope": "tasks:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "list_projects": {
+    "scope": "projects:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "list_task_lists": {
+    "scope": "projects:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "get_project": {
+    "scope": "projects:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "create_project": {
+    "scope": "projects:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "title",
+        "request_id",
+        "base_revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "update_project": {
+    "scope": "projects:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "delete_project": {
+    "scope": "projects:delete",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmation_id": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "create_list_item": {
+    "scope": "projects:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "list_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "list_id",
+        "title",
+        "request_id",
+        "base_revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "update_list_item": {
+    "scope": "projects:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "delete_list_item": {
+    "scope": "projects:delete",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmation_id": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "list_routines": {
+    "scope": "routines:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "get_routine": {
+    "scope": "routines:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "create_routine": {
+    "scope": "routines:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "start_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "frequency": {
+          "enum": [
+            "daily",
+            "weekly",
+            "monthly",
+            "yearly"
+          ]
+        },
+        "interval_value": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "weekdays": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "maxItems": 7
+        },
+        "month_day": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 31
+        },
+        "year_month": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "year_day": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 31
+        },
+        "end_mode": {
+          "enum": [
+            "never",
+            "date",
+            "count"
+          ]
+        },
+        "end_value": {
+          "type": [
+            "string",
+            "integer",
+            "null"
+          ]
+        },
+        "follow_until_complete": {
+          "type": "boolean"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 280
+          },
+          "maxItems": 100
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "title",
+        "start_date",
+        "frequency",
+        "request_id",
+        "base_revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "update_routine": {
+    "scope": "routines:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "start_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "frequency": {
+          "enum": [
+            "daily",
+            "weekly",
+            "monthly",
+            "yearly"
+          ]
+        },
+        "interval_value": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "weekdays": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "maxItems": 7
+        },
+        "month_day": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 31
+        },
+        "year_month": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "year_day": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 31
+        },
+        "end_mode": {
+          "enum": [
+            "never",
+            "date",
+            "count"
+          ]
+        },
+        "end_value": {
+          "type": [
+            "string",
+            "integer",
+            "null"
+          ]
+        },
+        "follow_until_complete": {
+          "type": "boolean"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 280
+          },
+          "maxItems": 100
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "delete_routine": {
+    "scope": "routines:delete",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmation_id": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "get_routine_statistics": {
+    "scope": "reports:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "days": {
+          "enum": [
+            7,
+            30,
+            365
+          ]
+        },
+        "routine_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "list_dreams": {
+    "scope": "dreams:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "archived": {
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "get_dream": {
+    "scope": "dreams:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "create_dream": {
+    "scope": "dreams:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "expected_year": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1900,
+          "maximum": 9999
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "title",
+        "request_id",
+        "base_revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "update_dream": {
+    "scope": "dreams:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "expected_year": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1900,
+          "maximum": 9999
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "create_dream_item": {
+    "scope": "dreams:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "dream_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "dream_id",
+        "title",
+        "request_id",
+        "base_revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "update_dream_item": {
+    "scope": "dreams:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "completed",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "archive_dream_to_inbox": {
+    "scope": "dreams:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmation_id": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "list_financial_contacts": {
+    "scope": "finances:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "get_financial_contact": {
+    "scope": "finances:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "create_financial_contact": {
+    "scope": "finances:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "title",
+        "request_id",
+        "base_revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "rename_financial_contact": {
+    "scope": "finances:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "create_financial_entry": {
+    "scope": "finances:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "list_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "amount": {
+          "type": "string",
+          "pattern": "^[+-]?\\d+(\\.\\d{1,2})?$",
+          "maxLength": 20
+        },
+        "entry_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "list_id",
+        "title",
+        "amount",
+        "entry_date",
+        "request_id",
+        "base_revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "update_financial_entry": {
+    "scope": "finances:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "list_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "amount": {
+          "type": "string",
+          "pattern": "^[+-]?\\d+(\\.\\d{1,2})?$",
+          "maxLength": 20
+        },
+        "entry_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmation_id": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "list_id",
+        "id",
+        "title",
+        "amount",
+        "entry_date",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "settle_financial_contact": {
+    "scope": "finances:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "balance_cents": {
+          "type": "integer"
+        },
+        "entry_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmation_id": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "id",
+        "balance_cents",
+        "entry_date",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "delete_financial_entry": {
+    "scope": "finances:delete",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "list_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmation_id": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "list_id",
+        "id",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "clear_financial_contact": {
+    "scope": "finances:delete",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmation_id": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "delete_financial_contact": {
+    "scope": "finances:delete",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmation_id": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "base_revision",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "reorder_financial_contacts": {
+    "scope": "finances:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxItems": 1000,
+          "uniqueItems": true
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "ids",
+        "request_id",
+        "base_revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "reorder_routines": {
+    "scope": "routines:write",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxItems": 1000,
+          "uniqueItems": true
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "ids",
+        "request_id",
+        "base_revision"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "get_productivity_summary": {
+    "scope": "reports:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "from_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "to_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "get_task_history": {
+    "scope": "tasks:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "get_settings": {
+    "scope": "settings:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "get_capabilities": {
+    "scope": "tasks:read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "enum": [
+            "personal",
+            "work"
+          ],
+          "default": "personal"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 100,
+          "default": "Asia/Riyadh"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  }
+}

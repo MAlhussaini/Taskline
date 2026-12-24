@@ -1,13 +1,14 @@
 # Taskline
 
-A responsive personal planning app built with Python's standard library. It includes dated checklists, an Inbox with persistent planning choices, colored labels, top-three priorities, parent/child tasks, Dreams with optional images and inner steps, and a period-based History view. Data is stored locally in SQLite and the interface works across desktop, phone, and tablet.
+A responsive personal planning app built with Python, SQLite and an OAuth-protected MCP integration. It includes dated checklists, an Inbox with persistent planning choices, colored labels, top-three priorities, parent/child tasks, Dreams with optional images and inner steps, and a period-based History view. Data is stored locally in SQLite and the interface works across desktop, phone, and tablet.
 
 ## Run it
 
-1. Install Python 3.10 or newer from https://www.python.org/downloads/
+1. Install Python 3.11 or newer from https://www.python.org/downloads/
 2. Open a terminal in this folder.
-3. Set `TASKLINE_OWNER_EMAIL` to the primary owner's email, then run `python app.py`.
-4. Open http://localhost:8000 on your PC.
+3. Install the runtime dependencies with `python -m pip install -r requirements.txt`.
+4. Set `TASKLINE_OWNER_EMAIL` to the primary owner's email, then run `python app.py`.
+5. Open http://localhost:8000 on your PC.
 
 To use it from a phone or tablet on the same Wi-Fi network, open `http://YOUR-PC-IP:8000` on that device. Windows may ask you to allow Python through the firewall the first time.
 
@@ -24,3 +25,5 @@ On this Taskline PC, connect the phone to the same Tailscale network and open `h
 Taskline uses the separate `tailscaled-taskline.service` userspace identity included in `deploy/`. This gives the PWA its own hostname and prevents an installed app on the main `debian` hostname, such as Codex, from capturing Taskline links. The system service and its Serve configuration persist across restarts.
 
 The interface shell can open offline after the first successful visit. Creating or changing tasks still requires a connection to the Taskline PC because all personal data stays in its local SQLite database.
+
+External AI connections, OAuth renewal, REST/OpenAPI and the portable Taskline Agent Skill are documented in [AI-INTEGRATION.md](AI-INTEGRATION.md).

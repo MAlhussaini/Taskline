@@ -26,7 +26,10 @@ window.TasklineSession = (async () => {
         options = {...options, headers};
       }
       const result = await nativeFetch(resource, options);
-      if (url.origin === location.origin && (result.status === 401 || result.status === 409)) location.replace('/account.html');
+      if (url.origin === location.origin) {
+        const changed = result.status === 409 && (await result.clone().json().catch(() => ({}))).code === 'account_changed';
+        if (result.status === 401 || changed) location.replace('/account.html');
+      }
       return result;
     };
     return true;
