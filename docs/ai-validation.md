@@ -9,6 +9,7 @@ Tests use disposable databases/accounts unless a deployment smoke test is explic
 | Access expiry and automatic refresh | Passed, old access forced expired in isolated database, client renewed without new consent |
 | New client session / server restart | Passed; persisted credentials and database grant reused |
 | Refresh concurrency / replay | Passed: one winner, loser rejected; later old-token reuse revoked family |
+| Invalid timezone/title/request ID and request tracing | Passed: structured failures, unchanged business revision on rejected write, matching response/header request IDs |
 | Idempotency / stale browser and AI revisions | Passed; one saved task on replay, changed payload/stale edits rejected |
 | Scope/account isolation and revocation | Passed, including scope reduction and other-user denial |
 | Sensitive action approval | Passed; bearer cannot approve, other account denied, exact user-approved settlement/delete executed |

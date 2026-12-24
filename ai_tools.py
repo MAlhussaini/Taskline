@@ -1,13 +1,14 @@
 """One validated tool registry shared by MCP and REST, using existing handlers."""
 import json
 import secrets
+import re
 import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 from jsonschema import Draft202012Validator, FormatChecker
 from accounts import CURRENT_USER
 from local_backup import operation_lock
-from ai_oauth import digest
+from ai_oauth import digest, OAuthError
 import ai_data
 from ai_bridge import business
 
@@ -18,6 +19,11 @@ class IntegrationError(Exception):
         super().__init__(message)
     def payload(self,request_id):
         return {'ok':False,'request_id':request_id,'error':{'code':self.code,'message':self.message,**self.details}}
+
+
+def request_identity(arguments):
+    value=arguments.get('request_id') if isinstance(arguments,dict) else None
+    return value if isinstance(value,str) and re.fullmatch(r'[A-Za-z0-9._:-]{8,100}',value) else secrets.token_hex(16)
 
 
 TEXT={'type':'string','minLength':1,'maxLength':280}
@@ -207,12 +213,17 @@ class ToolService:
                 return self.record(db,table,identity,space)
         return result
 
-    def execute(self,token,name,args):
-        with operation_lock(self.app.ACCOUNT_STORE.state_dir):
-            return self._execute(token,name,args)
+    def execute(self,token,name,args,request_id=None):
+        try:
+            with operation_lock(self.app.ACCOUNT_STORE.state_dir):
+                return self._execute(token,name,args,request_id)
+        except (IntegrationError, OAuthError):
+            raise
+        except Exception:
+            raise IntegrationError(500,'internal_error','Operation could not be confirmed. Retry only with the identical request ID and arguments.') from None
 
-    def _execute(self,token,name,args):
-        request_id=args.get('request_id',secrets.token_hex(16)) if isinstance(args,dict) else secrets.token_hex(16)
+    def _execute(self,token,name,args,request_id=None):
+        request_id=request_id or request_identity(args)
         principal=None
         try:
             principal=self.oauth.verify(token)
@@ -252,7 +263,10 @@ class ToolService:
                             raise IntegrationError(409,'confirmation_required','Open Taskline to approve this exact operation, then retry with confirmation_id.',confirmation_id=approval_id,approval_url=self.oauth.issuer+'/ai-connections.html')
                         db.execute('UPDATE ai_approvals SET consumed=1 WHERE id=?',(approval['id'],))
                     tx=ai_data.TRANSACTION.set(ai_data.TransactionConnection(db))
-                    try:result=self.perform(db,name,spec,args)
+                    try:
+                        result=self.perform(db,name,spec,args)
+                    except ValueError as error:
+                        raise IntegrationError(400,'invalid_arguments',str(error)) from None
                     finally:ai_data.TRANSACTION.reset(tx)
                     revision=ai_data.revision(db)
                     response={'ok':True,'request_id':request_id,'revision':revision,'source':'external_ai','data':result,

@@ -20,8 +20,8 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import Tool, ToolAnnotations, CallToolResult, TextContent
 from accounts import CURRENT_USER, COOKIE
 from local_backup import operation_lock
-from ai_oauth import OAuthStore, OAuthError, SCOPES, DEFAULT_SCOPES, check_scopes
-from ai_tools import ToolService, TOOLS, IntegrationError
+from ai_oauth import OAuthStore, OAuthError, SCOPES, DEFAULT_SCOPES, check_scopes, digest
+from ai_tools import ToolService, TOOLS, IntegrationError, request_identity
 from ai_bridge import dispatch
 import ai_data
 
@@ -66,9 +66,9 @@ def create_application(app):
                     for name,spec in TOOLS.items() if spec['scope'] in scopes and (name!='archive_dream_to_inbox' or 'tasks:write' in scopes)]
         async def call_tool(self,name,arguments,context=None):
             token=get_access_token()
-            request_id=arguments.get('request_id',secrets.token_hex(16)) if isinstance(arguments,dict) else secrets.token_hex(16)
+            request_id=request_identity(arguments)
             try:
-                result=await anyio.to_thread.run_sync(service.execute,token.token if token else '',name,arguments)
+                result=await anyio.to_thread.run_sync(service.execute,token.token if token else '',name,arguments,request_id)
             except IntegrationError as error:result=error.payload(request_id)
             except OAuthError as error:result={'ok':False,'request_id':request_id,'error':{'code':error.error,'message':error.description}}
             return CallToolResult(content=[TextContent(type='text',text=json.dumps(result,ensure_ascii=False))],structured_content=result,is_error=not result['ok'])
@@ -173,8 +173,8 @@ def create_application(app):
                 if request.headers.get('idempotency-key'):
                     if data.get('request_id',request.headers['idempotency-key'])!=request.headers['idempotency-key']:raise OAuthError('invalid_request','Idempotency key mismatch')
                     data['request_id']=request.headers['idempotency-key']
-                request_id=data.get('request_id',request_id)
-                result=await anyio.to_thread.run_sync(service.execute,token,path.rsplit('/',1)[1],data)
+                request_id=request_identity(data)
+                result=await anyio.to_thread.run_sync(service.execute,token,path.rsplit('/',1)[1],data,request_id)
             else:raise OAuthError('invalid_request','Not found',404)
             return JSONResponse(result,headers={'Cache-Control':'no-store','X-Request-ID':request_id,'Access-Control-Allow-Origin':'*'})
         except IntegrationError as error:
@@ -183,9 +183,9 @@ def create_application(app):
             headers={'Cache-Control':'no-store','X-Request-ID':request_id,'Access-Control-Allow-Origin':'*'}
             if error.status==401:headers['WWW-Authenticate']=f'Bearer resource_metadata="{oauth.issuer}/.well-known/oauth-protected-resource", scope="{DEFAULT_SCOPES}"'
             if error.status==429:headers['Retry-After']='60'
-            return JSONResponse({'error':error.error,'error_description':error.description},status_code=error.status,headers=headers)
+            return JSONResponse({'error':error.error,'error_description':error.description,'request_id':request_id},status_code=error.status,headers=headers)
         except (ValueError,TypeError,KeyError):
-            return JSONResponse({'error':'invalid_request','error_description':'Invalid request'},status_code=400,headers={'Cache-Control':'no-store'})
+            return JSONResponse({'error':'invalid_request','error_description':'Invalid request','request_id':request_id},status_code=400,headers={'Cache-Control':'no-store','X-Request-ID':request_id})
 
     def management(user,path,method,data):
         with operation_lock(app.ACCOUNT_STORE.state_dir):
@@ -197,7 +197,7 @@ def create_application(app):
                 if method=='GET' and path=='/api/ai/connections':
                     rows=db.execute('SELECT g.*,c.metadata FROM oauth_grants g JOIN oauth_clients c ON c.id=g.client_id WHERE g.user_id=? ORDER BY g.created_at DESC',(user['id'],)).fetchall()
                     connections=[{k:r[k] for k in ('id','client_id','scopes','created_at','expires_at','last_used','revoked')}|
-                        {'client_name':json.loads(r['metadata'])['client_name'],'status':'revoked' if r['revoked'] else 'expired' if r['expires_at']<time.time() else 'active'} for r in rows]
+                        {'client_name':json.loads(r['metadata'])['client_name'],'status':'revoked' if r['revoked'] or r['credential_stamp']!=digest(user['password_hash']) else 'expired' if r['expires_at']<time.time() else 'active'} for r in rows]
                     return {'account_id':user['id'],'mcp_url':oauth.resource,'api_documentation':oauth.issuer+'/api/v1/openapi.json','scopes':SCOPES,'connections':connections,
                             'access_token_seconds':oauth.access_ttl,'refresh_token_seconds':oauth.refresh_ttl}
                 db.execute('BEGIN IMMEDIATE')

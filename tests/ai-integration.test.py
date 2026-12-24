@@ -108,6 +108,7 @@ class Integration(unittest.TestCase):
         status,headers,data=self.http('POST','/api/v1/tools/'+name,args,token=token)
         self.assertEqual(status,expected,data)
         self.assertIn('x-request-id',headers)
+        if 'request_id' in data:self.assertEqual(data['request_id'],headers['x-request-id'])
         return data
 
     def test_end_to_end_and_restart(self):
@@ -203,6 +204,14 @@ class Integration(unittest.TestCase):
         def write(name,args,record=None):
             revision=read('get_capabilities')['revision']
             return self.tool(name,args|{'base_revision':revision,'request_id':secrets.token_hex(12)}|({'expected_version':record['record_version']} if record else {}),token)
+        invalid=self.tool('get_today_tasks',{'timezone':'Not/A_Timezone','request_id':'bad-timezone-case'},token,400)
+        self.assertEqual(invalid['request_id'],'bad-timezone-case')
+        malformed=self.tool('list_tasks',{'request_id':{'invalid':'type'}},token,400)
+        self.assertIsInstance(malformed['request_id'],str)
+        before=read('get_capabilities')['revision']
+        invalid=self.tool('create_task',{'title':'   ','base_revision':before,'request_id':'bad-title-rollback'},token,400)
+        self.assertIn(invalid['error']['code'],('invalid_arguments','business_error'))
+        self.assertEqual(read('get_capabilities')['revision'],before)
         project=write('create_project',{'title':'Real checklist'})['data']
         item=write('create_list_item',{'list_id':project['id'],'title':'Item'})['data']
         item=write('update_list_item',{'id':item['id'],'completed':True},item)['data']
