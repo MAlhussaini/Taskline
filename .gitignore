@@ -58,3 +58,6 @@ tasks-backup-*.db
 /backups/
 *setup-code*
 *.tar.gz
+
+# Python application environment
+.venv/

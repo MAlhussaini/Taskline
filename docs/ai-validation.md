@@ -19,7 +19,7 @@ Tests use disposable databases/accounts unless a deployment smoke test is explic
 | Fresh Codex conversation with skill and MCP | Passed: discover → search → create one task → rename → complete → re-read |
 | Existing Python backend suites | All 11 suites passed after updating the old-schema fixture to remove revision triggers before simulating the legacy schema |
 | PWA/calendar/task ordering/theme JavaScript | 23 tests passed |
-| Existing browser regression suite | See final deployment update below |
+| Existing browser regression suite | Passed in both languages, light/dark, personal/work and five viewport sizes, including settings, overdue, cancellation and routine drag ordering |
 | Migration + restore against copies of Render owner and secondary databases | All pre-existing business rows identical before/after migration and restore |
 | ChatGPT and Claude product UI connections | Not executed: no authenticated product UI is available here |
 
@@ -32,7 +32,21 @@ Verified pre-deployment backups:
 - Render: `20261224T164637461196Z-scheduled`, verified remotely and as a separate local copy, including both account databases.
 - Local service: `20261224T164628997212Z-scheduled`, verified before runtime change.
 
-Deployment results are appended after the public release smoke test.
+## Public deployment result
+
+GitHub main received implementation commit `0c479d1`; Render served that commit over its public HTTPS endpoint. The following production checks passed using a newly created non-owner test account:
+
+- OAuth discovery reports the exact public Render issuer and S256 support.
+- The public OpenAPI document exposes 58 operations; downloaded skill ZIP matches the packaged bytes.
+- Actual Taskline login, dynamic client registration, consent and code exchange succeeded.
+- A separate official MCP SDK client discovered tools, read/created/edited/completed a task, and resumed in another client session with stored OAuth credentials and one consent.
+- A **new Codex conversation against the live Render MCP endpoint** loaded the taskline skill, created exactly one personal inbox task, renamed/completed it and read it back. The isolated test used an OAuth-issued temporary process credential, not a static API key embedded in the skill.
+- The production audit contained the successful operations; revoking all test connections succeeded.
+- The temporary account, its OAuth grants/tokens/clients/sessions and its isolated data directory were removed. No existing user's business records were modified by these probes.
+
+The local systemd service was also upgraded to the pinned virtualenv runtime and is active; direct service discovery returns the configured Tailscale HTTPS issuer. This environment could not resolve that private Tailscale hostname, so a local-hostname HTTPS end-to-end test is not claimed. Public Render HTTPS was tested as described above.
+
+After the final documentation and tool-discovery permission correction, the latest GitHub commit and Render runtime are checked again before delivery.
 
 ## Reproduce
 

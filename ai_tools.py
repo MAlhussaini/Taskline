@@ -220,7 +220,7 @@ class ToolService:
             spec=TOOLS.get(name)
             if not spec:raise IntegrationError(404,'unknown_tool','Unknown tool')
             if spec['scope'] not in principal['scopes'] or name=='archive_dream_to_inbox' and 'tasks:write' not in principal['scopes']:
-                raise IntegrationError(403,'insufficient_scope','Permission not granted',required_scope=spec['scope'])
+                raise IntegrationError(403,'insufficient_scope','Permission not granted',required_scope='tasks:write' if name=='archive_dream_to_inbox' and 'tasks:write' not in principal['scopes'] else spec['scope'])
             errors=list(Draft202012Validator(spec['schema'],format_checker=FormatChecker()).iter_errors(args))
             if errors:raise IntegrationError(400,'invalid_arguments','Invalid input: '+', '.join('/'.join(map(str,e.path)) or 'arguments' for e in errors[:5]))
             signature=digest(json.dumps({'tool':name,'arguments':{k:v for k,v in args.items() if k not in ('confirmation_id',)}},sort_keys=True,separators=(',',':')))

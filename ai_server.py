@@ -63,7 +63,7 @@ def create_application(app):
                 output_schema={'type':'object','properties':{'ok':{'type':'boolean'},'request_id':{'type':'string'}}},
                 annotations=ToolAnnotations(read_only_hint=spec['method']=='GET',destructive_hint=spec['sensitive'],
                                            idempotent_hint=True,open_world_hint=False))
-                    for name,spec in TOOLS.items() if spec['scope'] in scopes]
+                    for name,spec in TOOLS.items() if spec['scope'] in scopes and (name!='archive_dream_to_inbox' or 'tasks:write' in scopes)]
         async def call_tool(self,name,arguments,context=None):
             token=get_access_token()
             request_id=arguments.get('request_id',secrets.token_hex(16)) if isinstance(arguments,dict) else secrets.token_hex(16)
