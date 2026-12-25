@@ -37,6 +37,7 @@ SCOPES = {
     'settings:read':'قراءة إعدادات التطبيق / Read settings',
 }
 DEFAULT_SCOPES = 'tasks:read projects:read reports:read offline_access'
+SUPPORTED_GRANTS = ('authorization_code', 'refresh_token')
 
 
 def digest(value):
@@ -148,7 +149,7 @@ class OAuthStore:
                 raise OAuthError('temporarily_unavailable','Too many requests; retry later',429)
             db.execute('INSERT INTO oauth_rates VALUES(?,?)',(digest(key),now))
 
-    def register(self, data, fixed_id=None):
+    def registration_metadata(self, data, client_id):
         redirects = data.get('redirect_uris')
         app_type = data.get('application_type','web')
         if app_type not in ('web','native') or not isinstance(redirects,list) or not 1 <= len(redirects) <= 10 or not all(valid_redirect(uri,app_type) for uri in redirects):
@@ -156,20 +157,46 @@ class OAuthStore:
         method = data.get('token_endpoint_auth_method','none')
         if method not in ('none','client_secret_post','client_secret_basic'):
             raise OAuthError('invalid_client_metadata','Unsupported client authentication method')
-        grants = data.get('grant_types',['authorization_code','refresh_token'])
-        if not isinstance(grants,list) or set(grants)-{'authorization_code','refresh_token'} or 'authorization_code' not in grants:
-            raise OAuthError('invalid_client_metadata','Authorization code is required')
+        grants = data.get('grant_types', list(SUPPORTED_GRANTS))
+        if not isinstance(grants, list) or any(grant not in SUPPORTED_GRANTS for grant in grants):
+            raise OAuthError('invalid_client_metadata', 'Unsupported OAuth grant types')
+        if 'authorization_code' not in grants:
+            raise OAuthError('invalid_client_metadata', 'Authorization code is required')
         if data.get('response_types',['code']) != ['code']:
             raise OAuthError('invalid_client_metadata','Only code responses are supported')
-        metadata = {'client_id':fixed_id or secrets.token_urlsafe(24), 'client_name':str(data.get('client_name','External application'))[:120],
+        return {'client_id':client_id, 'client_name':str(data.get('client_name','External application'))[:120],
             'redirect_uris':redirects,'application_type':app_type,'token_endpoint_auth_method':method,
             'grant_types':grants,'response_types':['code'],'scope':check_scopes(data.get('scope',' '.join(SCOPES)))}
-        secret = secrets.token_urlsafe(32) if method != 'none' else None
+
+    def register(self, data, fixed_id=None):
+        metadata = self.registration_metadata(data, fixed_id or secrets.token_urlsafe(24))
+        secret = secrets.token_urlsafe(32) if metadata['token_endpoint_auth_method'] != 'none' else None
         with self.accounts.connect() as db:
             if fixed_id and db.execute('SELECT 1 FROM oauth_clients WHERE id=?',(fixed_id,)).fetchone():
                 return self.client(fixed_id)
             db.execute('INSERT INTO oauth_clients VALUES(?,?,?,?)',(metadata['client_id'],json.dumps(metadata),digest(secret) if secret else None,int(time.time())))
         return metadata | ({'client_secret':secret,'client_secret_expires_at':0} if secret else {})
+
+    def discovered_metadata(self, document, client_id):
+        # A published CIMD document describes the client's capabilities across servers.
+        # Use the overlap with what Taskline can process.
+        grants = document.get('grant_types', list(SUPPORTED_GRANTS))
+        responses = document.get('response_types', ['code'])
+        methods = document.get('token_endpoint_auth_methods_supported',
+                               [document.get('token_endpoint_auth_method', 'none')])
+        for values in (grants, responses, methods):
+            if not isinstance(values, list) or not all(isinstance(value, str) for value in values):
+                raise OAuthError('invalid_client_metadata', 'Client capabilities must be arrays of strings')
+        if 'authorization_code' not in grants or 'code' not in responses:
+            raise OAuthError('invalid_client_metadata', 'Client must support the authorization code flow')
+        if 'none' not in methods:
+            raise OAuthError('invalid_client_metadata', 'CIMD requires public client support with PKCE')
+        return self.registration_metadata({
+            **document,
+            'grant_types': [grant for grant in SUPPORTED_GRANTS if grant in grants],
+            'response_types': ['code'],
+            'token_endpoint_auth_method': 'none',
+        }, client_id)
 
     def client(self, client_id):
         if not isinstance(client_id,str) or len(client_id)>2048:
@@ -179,19 +206,11 @@ class OAuthStore:
         if client_id.startswith('https://') and (not row or row['fetched_at'] < time.time()-3600):
             try:
                 document = fetch_client_document(client_id)
-                if document.get('token_endpoint_auth_method','none') != 'none':
-                    raise OAuthError('invalid_client_metadata','CIMD currently supports public PKCE clients')
-                if not row:
-                    self.register(document, fixed_id=client_id)
-                else:
-                    # Refresh redirects so a removed redirect cannot stay authorized indefinitely.
-                    if not all(valid_redirect(u,document.get('application_type','web')) for u in document.get('redirect_uris',[])) or not document.get('redirect_uris'):
-                        raise OAuthError('invalid_client_metadata','Invalid redirect metadata')
-                    metadata = json.loads(row['metadata'])
-                    metadata['redirect_uris'] = document['redirect_uris']
-                    with self.accounts.connect() as db:
-                        db.execute('UPDATE oauth_clients SET metadata=?,fetched_at=? WHERE id=?',(json.dumps(metadata),int(time.time()),client_id))
+                metadata = self.discovered_metadata(document, client_id)
                 with self.accounts.connect() as db:
+                    db.execute('''INSERT INTO oauth_clients(id,metadata,secret_hash,fetched_at) VALUES(?,?,NULL,?)
+                        ON CONFLICT(id) DO UPDATE SET metadata=excluded.metadata,fetched_at=excluded.fetched_at
+                        WHERE oauth_clients.secret_hash IS NULL''', (client_id, json.dumps(metadata), int(time.time())))
                     row = db.execute('SELECT * FROM oauth_clients WHERE id=?',(client_id,)).fetchone()
             except OAuthError:
                 raise
@@ -202,6 +221,8 @@ class OAuthStore:
         return json.loads(row['metadata'])
 
     def authenticate_client(self, data, basic=None):
+        if 'client_assertion' in data or 'client_assertion_type' in data:
+            raise OAuthError('invalid_client', 'Signed client assertions are not supported', 401)
         client_id, supplied = data.get('client_id'), data.get('client_secret','')
         if basic:
             client_id, supplied = basic

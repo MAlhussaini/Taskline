@@ -13,6 +13,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 from urllib.parse import urlencode, urlsplit, parse_qs
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
@@ -191,6 +192,79 @@ class Integration(unittest.TestCase):
         self.assertEqual(self.http('GET','/mcp?access_token='+pair['access_token'])[0],400)
         self.assertEqual(self.http('POST','/oauth/revoke',{'client_id':client['client_id'],'token':pair['refresh_token']},form=True)[0],200)
         self.tool('list_tasks',{},pair['access_token'],401)
+
+    def test_cimd_uses_shared_capabilities(self):
+        from ai_oauth import OAuthError, OAuthStore
+
+        oauth = OAuthStore(self.store, self.origin)
+        client_id = 'https://chatgpt.com/oauth/public-client.json'
+        redirect = 'https://chatgpt.com/connector_platform_oauth_redirect'
+        additional_grant = 'urn:ietf:params:oauth:grant-type:jwt-bearer'
+        document = {
+            'client_id': client_id,
+            'client_name': 'ChatGPT',
+            'redirect_uris': [redirect],
+            'grant_types': ['authorization_code', 'refresh_token', additional_grant],
+            'response_types': ['code'],
+            'token_endpoint_auth_method': 'none',
+            'token_endpoint_auth_methods_supported': ['none'],
+        }
+        verifier = secrets.token_urlsafe(48)
+        params = {
+            'client_id': client_id, 'redirect_uri': redirect, 'response_type': 'code',
+            'scope': 'tasks:read offline_access', 'resource': oauth.resource,
+            'code_challenge_method': 'S256', 'code_challenge': create_s256_code_challenge(verifier),
+        }
+        with patch('ai_oauth.fetch_client_document', return_value=document):
+            pending = oauth.begin(params)
+        self.assertEqual(oauth.client(client_id)['grant_types'], ['authorization_code', 'refresh_token'])
+
+        with self.assertRaisesRegex(OAuthError, 'redirect URI'):
+            oauth.begin(params | {'redirect_uri': redirect + '/other'})
+        with self.assertRaisesRegex(OAuthError, 'PKCE'):
+            oauth.begin(params | {'code_challenge_method': 'plain'})
+        user = self.store.resolve(self.cookie.partition('=')[2])
+        _, consent = oauth.consent(pending, user, params['scope'], True)
+        exchange = {
+            'client_id': client_id, 'redirect_uri': redirect, 'grant_type': 'authorization_code',
+            'code': consent['code'], 'code_verifier': verifier, 'resource': oauth.resource,
+        }
+        self.assertEqual(self.http('POST', '/oauth/token', exchange | {'code_verifier': 'x'*43}, form=True)[0], 400)
+        status, _, pair = self.http('POST', '/oauth/token', exchange, form=True)
+        self.assertEqual(status, 200)
+        self.tool('list_tasks', {}, pair['access_token'])
+        status, _, renewed = self.http('POST', '/oauth/token', {
+            'client_id': client_id, 'grant_type': 'refresh_token', 'refresh_token': pair['refresh_token'],
+        }, form=True)
+        self.assertEqual(status, 200)
+        self.assertNotEqual(renewed['refresh_token'], pair['refresh_token'])
+        self.tool('list_tasks', {}, renewed['access_token'])
+        status, _, error = self.http('POST', '/oauth/token', {
+            'client_id': client_id, 'grant_type': additional_grant,
+        }, form=True)
+        self.assertEqual((status, error['error']), (400, 'unsupported_grant_type'))
+
+        # Updated CIMD documents use the same capability and redirect validation as new ones.
+        with self.store.connect() as db:
+            db.execute('UPDATE oauth_clients SET fetched_at=0 WHERE id=?', (client_id,))
+        updated = document | {
+            'redirect_uris': [redirect + '/new'],
+            'token_endpoint_auth_method': 'private_key_jwt',
+            'token_endpoint_auth_methods_supported': ['none', 'private_key_jwt'],
+        }
+        with patch('ai_oauth.fetch_client_document', return_value=updated):
+            with self.assertRaisesRegex(OAuthError, 'redirect URI'):
+                oauth.begin(params)
+            oauth.begin(params | {'redirect_uri': updated['redirect_uris'][0]})
+        with self.assertRaisesRegex(OAuthError, 'Signed client assertions'):
+            oauth.authenticate_client({'client_id': client_id, 'client_assertion': 'example'})
+        for unsupported in (
+            {'grant_types': [additional_grant]},
+            {'response_types': ['token']},
+            {'token_endpoint_auth_methods_supported': ['private_key_jwt']},
+        ):
+            with self.subTest(unsupported=unsupported), self.assertRaises(OAuthError):
+                oauth.discovered_metadata(document | unsupported, client_id)
 
 
     def test_real_entity_tools(self):
