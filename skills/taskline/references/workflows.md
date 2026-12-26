@@ -10,6 +10,17 @@
 - **Projects are existing checklists**, not a separate project model. `create_list_item` adds a checklist item using `list_id`; `move_task` does not assign a daily task to a project. Explain this distinction when relevant instead of inventing `project_id`.
 - Recurrence is modeled as routines (`create_routine`), with frequency daily/weekly/monthly/yearly, start_date and optional steps. Read routine definitions and settings before editing recurrence. Dream `description` supports notes; ordinary tasks currently have no independent notes/dependency/time-reminder fields.
 
+## Reorder a day or inbox
+
+1. Read `list_tasks` for the intended `workspace` and `location`. For a day, pass its `date`. For the inbox, omit the date filter so the read covers tasks created on different dates.
+2. In one `reorder_tasks` call, send selected `ids` in the order the user wants, the same `workspace` and `location`, the latest `base_revision`, and a new `request_id`. A daily reorder also requires `task_date`. Build the sequence from the user's times, priorities, or execution order. Omitted tasks keep their relative order.
+3. To move one task to a specified slot, send its one ID and `target_index`. Indices start at 0 among visible main tasks for a parent, or among siblings for a child. A parent carries its children. To reorder children independently, list the siblings to reorder.
+4. Follow the application's priority and completion groups. If a move would cross groups or separate a family, explain the conflict. Use `set_task_priority` separately when the user requests a priority change.
+5. Verify the full visible sequence in `data.ids`. A subsequent list read can verify the saved sequence in `data.saved_ids` by comparing the returned task positions.
+
+- «في مهام العمل اليوم رتّب مراجعة العقد ثم الاتصال ثم إرسال العرض» → اقرأ قائمة اليوم في مساحة العمل، ثم أرسل معرّفات المهام الثلاث بهذا التسلسل في طلب واحد.
+- “Move Buy batteries to the second position in my personal inbox.” → resolve the task from the personal inbox and call `reorder_tasks` with its ID and `target_index: 1`.
+
 ## Financial operations
 
 Use only when explicitly requested and finance scopes are granted. Feature must already be enabled in Taskline settings. Positive amount is money the user owes; negative is money owed to the user. Send exact decimal strings such as `"25.50"` or `"-20.00"`, never floating-point guesses. Read currency/context from the user; the app does not convert currencies.

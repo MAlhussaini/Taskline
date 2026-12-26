@@ -17,6 +17,7 @@ from accounts import Accounts, CURRENT_USER, protected, security_headers
 from local_backup import Backups
 import debts
 import ai_data
+import task_reorder
 
 
 ROOT = Path(__file__).resolve().parent
@@ -1679,21 +1680,34 @@ class TodoHandler(BaseHTTPRequestHandler):
             location = payload.get("location", "day")
             if location not in {"day", "inbox"}:
                 raise ValueError("Invalid task location")
+            partial = payload.get("partial") is True
+            if partial and location == "day" and "task_date" not in payload:
+                raise ValueError("task_date is required for a daily list")
             task_date = valid_date(payload.get("task_date", date.today().isoformat()))
-            if not isinstance(ids, list) or any(not isinstance(item, int) for item in ids):
+            if not isinstance(ids, list) or any(type(item) is not int or item < 1 for item in ids):
                 raise ValueError("Invalid task order")
+            if len(ids) != len(set(ids)) or (partial and not ids):
+                raise ValueError("Provide distinct task IDs")
+            target_index = payload.get("target_index") if partial else None
+            if target_index is not None and (type(target_index) is not int or target_index < 0 or len(ids) != 1):
+                raise ValueError("A target index requires one task ID and a non-negative integer index")
             with connect() as db:
-                existing = [row[0] for row in db.execute(
-                    "SELECT id FROM tasks WHERE workspace = ? AND location = ? AND (? = 'inbox' OR task_date = ?)",
-                    (workspace, location, location, task_date),
-                ).fetchall()]
-                if len(ids) != len(existing) or set(ids) != set(existing):
-                    raise ValueError("Task list changed; refresh and try again")
-                db.executemany(
-                    "UPDATE tasks SET position = ? WHERE id = ?",
-                    [(position, task_id) for position, task_id in enumerate(ids)],
-                )
-            self.send_json({"ok": True})
+                db.execute("BEGIN IMMEDIATE")
+                rows = task_reorder.list_rows(db, workspace, location, task_date)
+                if partial:
+                    ordered, visible = task_reorder.reorder_selected(
+                        rows, ids, target_index, read_settings(db)["features"],
+                    )
+                    if ordered != [row["id"] for row in rows]:
+                        task_reorder.save_positions(db, rows, ordered, keep_slots=True)
+                    result = {"ids": visible, "saved_ids": ordered, "workspace": workspace,
+                              "location": location, "task_date": task_date if location == "day" else None}
+                else:
+                    if set(ids) != {row["id"] for row in rows}:
+                        raise ValueError("Task list changed; refresh and try again")
+                    task_reorder.save_positions(db, rows, ids)
+                    result = {"ok": True}
+            self.send_json(result)
         except (ValueError, json.JSONDecodeError) as error:
             self.send_json({"error": str(error)}, 400)
 

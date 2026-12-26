@@ -78,6 +78,24 @@ for name,fixed in [('complete_task',{'completed':True}),('reopen_task',{'complet
     register(name,'Set task completion through existing family/routine rules.','tasks:write',{'id':ID},('id',),method='PUT',path='/api/tasks/{id}',table='tasks',fixed=fixed)
 register('delete_task','Delete a task/family after explicit approval in Taskline.','tasks:delete',{'id':ID},('id',),method='DELETE',path='/api/tasks/{id}',table='tasks',sensitive=True)
 register('move_task','Move task between day and inbox; retains application family rules.','tasks:write',{'id':ID,'location':TASK_FIELDS['location'],'task_date':DATE},('id','location'),method='PUT',path='/api/tasks/{id}',table='tasks')
+register(
+    'reorder_tasks',
+    'Reorder a day or inbox atomically. Selected IDs fill their existing slots in the requested order, within priority/completion groups and task families. A single ID with target_index moves to a zero-based main-task or sibling index. Returns full visible ids and persisted saved_ids.',
+    'tasks:write',
+    {
+        'ids': {'type':'array','items':ID,'minItems':1,'maxItems':1000,'uniqueItems':True,
+                'description':'Task IDs in desired display order. Omitted tasks keep their relative order.'},
+        'location': TASK_FIELDS['location'],
+        'task_date': DATE | {'description':'Required for day. Inbox spans all task dates.'},
+        'target_index': {'type':'integer','minimum':0,
+                         'description':'Single-task move. Zero-based among main tasks for a parent, or among siblings for a child.'},
+    },
+    ('ids','location'), method='PUT', path='/api/tasks/reorder', fixed={'partial':True},
+)
+TOOLS['reorder_tasks']['schema']['allOf'] = [
+    {'if': {'properties': {'location': {'const':'day'}}}, 'then': {'required': ['task_date']}},
+    {'if': {'required': ['target_index']}, 'then': {'properties': {'ids': {'maxItems':1}}}},
+]
 register('set_task_priority','0 normal, 1 yellow priority, 2 task of day; existing limits apply.','tasks:write',{'id':ID,'starred':TASK_FIELDS['starred']},('id','starred'),method='PUT',path='/api/tasks/{id}',table='tasks')
 register('set_task_due_date','Set the scheduled date (Taskline has no separate deadline field).','tasks:write',{'id':ID,'task_date':DATE},('id','task_date'),method='PUT',path='/api/tasks/{id}',table='tasks')
 register('set_task_label','Assign a label to a task.','tasks:write',{'id':ID,'label':TASK_FIELDS['label'],'label_color':TASK_FIELDS['label_color']},('id','label'),method='PUT',path='/api/tasks/{id}',table='tasks')
@@ -184,7 +202,8 @@ class ToolService:
                 return dict(db.execute(f'''SELECT COUNT(*) AS total,COALESCE(SUM(completed=0),0) AS open,
                     COALESCE(SUM(completed=1 AND cancelled=0),0) AS completed,COALESCE(SUM(cancelled=1),0) AS cancelled,
                     COALESCE(SUM(routine_occurrence_id IS NOT NULL),0) AS routine_tasks FROM tasks WHERE {where}''',values).fetchone())
-            rows=db.execute(f'SELECT * FROM tasks WHERE {where} ORDER BY task_date,position,id LIMIT ? OFFSET ?',(*values,filters.get('limit',100),filters.get('offset',0))).fetchall()
+            order = 'position,id' if filters.get('location') == 'inbox' else 'task_date,position,id'
+            rows=db.execute(f'SELECT * FROM tasks WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?',(*values,filters.get('limit',100),filters.get('offset',0))).fetchall()
             return {'items':[dict(row)|{'record_version':ai_data.version(db,'tasks',row['id'])} for row in rows],
                 'total':db.execute(f'SELECT COUNT(*) FROM tasks WHERE {where}',values).fetchone()[0], 'offset':filters.get('offset',0)}
         props={k:v for k,v in args.items() if k not in ('request_id','base_revision','expected_version','confirmation_id','workspace')}

@@ -18,6 +18,7 @@ Live MCP input schemas override this exported snapshot. Every tool accepts works
 | `reopen_task` | `tasks:write` | Set task completion through existing family/routine rules. | `id *` |
 | `delete_task` | `tasks:delete` | Delete a task/family after explicit approval in Taskline. | `id *` |
 | `move_task` | `tasks:write` | Move task between day and inbox; retains application family rules. | `id *`, `location *`, `task_date` |
+| `reorder_tasks` | `tasks:write` | Atomically reorder selected task families or siblings. Returns full visible `ids` and persisted `saved_ids`. | `ids *`, `location *`, `task_date` (required for day), `target_index` (one ID only) |
 | `set_task_priority` | `tasks:write` | 0 normal, 1 yellow priority, 2 task of day; existing limits apply. | `id *`, `starred *` |
 | `set_task_due_date` | `tasks:write` | Set the scheduled date (Taskline has no separate deadline field). | `id *`, `task_date *` |
 | `set_task_label` | `tasks:write` | Assign a label to a task. | `id *`, `label *`, `label_color` |

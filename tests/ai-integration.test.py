@@ -86,11 +86,12 @@ class Integration(unittest.TestCase):
         except ValueError:body=body.decode()
         return status,head,body
 
-    def authorize(self,scope='tasks:read tasks:write tasks:delete projects:read projects:write reports:read',cookie=None):
+    def authorize(self,scope='tasks:read tasks:write tasks:delete projects:read projects:write reports:read',cookie=None,client=None):
         redirect='http://127.0.0.1:49876/callback'
-        status,_,client=self.http('POST','/oauth/register',{'client_name':'External regression client','application_type':'native','redirect_uris':[redirect],
-            'token_endpoint_auth_method':'none','scope':scope})
-        self.assertEqual(status,201,client)
+        if client is None:
+            status,_,client=self.http('POST','/oauth/register',{'client_name':'External regression client','application_type':'native','redirect_uris':[redirect],
+                'token_endpoint_auth_method':'none','scope':scope})
+            self.assertEqual(status,201,client)
         verifier=secrets.token_urlsafe(48)
         params={'client_id':client['client_id'],'redirect_uri':redirect,'scope':scope,'response_type':'code',
             'resource':self.origin+'/mcp','state':'test-state','code_challenge_method':'S256','code_challenge':create_s256_code_challenge(verifier)}
@@ -266,6 +267,105 @@ class Integration(unittest.TestCase):
             with self.subTest(unsupported=unsupported), self.assertRaises(OAuthError):
                 oauth.discovered_metadata(document | unsupported, client_id)
 
+
+    def test_reorder_tasks_preserves_families_and_list_boundaries(self):
+        client, pair = self.authorize('tasks:read tasks:write')
+        token = pair['access_token']
+        date = '2001-01-01'
+
+        def create(title, workspace='personal', **fields):
+            status, _, task = self.http('POST', '/api/tasks?workspace='+workspace, {
+                'title': title, 'task_date': date, **fields,
+            }, cookie=self.cookie)
+            self.assertEqual(status, 201, task)
+            return task['id']
+
+        parent = create('Parent')
+        first = create('First step', parent_id=parent)
+        second = create('Second step', parent_id=parent)
+        untouched = create('Keep this task')
+        task = create('Move this task')
+        starred = create('Priority task')
+        completed = create('Completed task')
+        other_date = create('Another day', task_date='2001-01-02')
+        work_a = create('Original first', 'work', location='inbox', task_date='2001-01-03')
+        work_b = create('Original second', 'work', location='inbox', task_date='2001-01-02')
+        for identity, fields in (
+            (untouched, {'label':'Keep', 'label_color':'green'}),
+            (starred, {'starred':2}), (completed, {'completed':True}),
+        ):
+            self.assertEqual(self.http('PUT', f'/api/tasks/{identity}', fields, cookie=self.cookie)[0], 200)
+
+        filters = {'location':'day', 'date':date}
+        baseline = self.tool('list_tasks', filters, token)
+        base_args = {'location':'day', 'task_date':date, 'base_revision':baseline['revision']}
+        visible = [starred, task, untouched, parent, second, first, completed]
+        args = base_args | {'ids':[starred, task, parent, second, first, completed], 'request_id':'order-day-roots'}
+        reordered = self.tool('reorder_tasks', args, token)
+        self.assertEqual(reordered['data']['ids'], visible)
+        after = self.tool('list_tasks', filters, token)
+        self.assertEqual([row['id'] for row in after['data']['items']], reordered['data']['saved_ids'])
+        before_by_id = {row['id']:row for row in baseline['data']['items']}
+        for row in after['data']['items']:
+            unchanged = before_by_id[row['id']]
+            self.assertEqual({k:v for k,v in row.items() if k not in ('position','record_version')},
+                             {k:v for k,v in unchanged.items() if k not in ('position','record_version')})
+        self.assertEqual(self.tool('reorder_tasks', args, token)['revision'], reordered['revision'])
+        self.assertTrue(self.tool('reorder_tasks', args, token)['replayed'])
+        self.assertEqual(self.tool('reorder_tasks', args | {'ids':[task,parent]}, token, 409)['error']['code'],
+                         'idempotency_conflict')
+        self.assertEqual(self.tool('reorder_tasks', args | {'request_id':'order-stale'}, token, 409)['error']['code'],
+                         'version_conflict')
+
+        fresh = base_args | {'base_revision':after['revision'], 'request_id':'order-day-check'}
+        invalid_orders = (
+            {'ids':[task, other_date]}, {'ids':[task, work_a]}, {'ids':[task, task]},
+            {'ids':[task, starred]}, {'ids':[parent], 'target_index':0},
+            {'ids':[task, parent], 'target_index':1}, {'ids':[task], 'target_index':99},
+            {'ids':[first,parent]}, {'ids':[task, 1 << 70]},
+        )
+        for bad in invalid_orders:
+            with self.subTest(bad=bad):
+                self.tool('reorder_tasks', fresh | bad, token, 400)
+        self.tool('reorder_tasks', {'ids':[task], 'location':'day',
+                                   'base_revision':after['revision'], 'request_id':'order-no-date'}, token, 400)
+        unchanged = self.tool('list_tasks', filters, token)
+        self.assertEqual((unchanged['data'], unchanged['revision']), (after['data'], after['revision']))
+
+        inserted = self.tool('reorder_tasks', fresh | {'ids':[parent], 'target_index':1}, token)
+        self.assertEqual(inserted['data']['ids'], [starred,parent,second,first,task,untouched,completed])
+        siblings = self.tool('reorder_tasks', fresh | {
+            'ids':[first], 'target_index':0, 'base_revision':inserted['revision'], 'request_id':'order-siblings',
+        }, token)
+        self.assertEqual(siblings['data']['ids'], [starred,parent,first,second,task,untouched,completed])
+
+        day_before_inbox = self.tool('list_tasks', filters, token)['data']['items']
+        inbox = {'workspace':'work', 'location':'inbox'}
+        before_inbox = self.tool('list_tasks', inbox, token)
+        self.assertEqual([row['id'] for row in before_inbox['data']['items']], [work_a,work_b])
+        reordered = self.tool('reorder_tasks', inbox | {
+            'ids':[work_b,work_a], 'base_revision':before_inbox['revision'], 'request_id':'order-work-inbox',
+        }, token)
+        self.assertEqual(reordered['data']['ids'], [work_b,work_a])
+        self.assertEqual([row['id'] for row in self.tool('list_tasks', inbox, token)['data']['items']], [work_b,work_a])
+        self.assertEqual(self.tool('list_tasks', filters, token)['data']['items'], day_before_inbox)
+        concurrent_base = fresh | {'base_revision':reordered['revision']}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            requests = [
+                concurrent_base | {'ids':[task,parent], 'request_id':'order-concurrent-a'},
+                concurrent_base | {'ids':[untouched,parent], 'request_id':'order-concurrent-b'},
+            ]
+            outcomes = list(pool.map(lambda data: self.http('POST','/api/v1/tools/reorder_tasks',data,token=token), requests))
+        self.assertEqual(sorted(status for status, _, _ in outcomes), [200,409])
+        winner = next(result for status, _, result in outcomes if status == 200)
+        self.assertEqual([row['id'] for row in self.tool('list_tasks', filters, token)['data']['items']],
+                         winner['data']['saved_ids'])
+
+        _, read_only = self.authorize('tasks:read', client=client)
+        self.tool('reorder_tasks', fresh | {'ids':[task]}, read_only['access_token'], 403)
+        _, other = self.authorize('tasks:read tasks:write', cookie=self.other_cookie, client=client)
+        other_revision = self.tool('list_tasks', filters, other['access_token'])['revision']
+        self.tool('reorder_tasks', fresh | {'ids':[task], 'base_revision':other_revision}, other['access_token'], 400)
 
     def test_real_entity_tools(self):
         status,_,schema=self.http('GET','/api/v1/openapi.json')

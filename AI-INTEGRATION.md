@@ -20,7 +20,7 @@ Render and the local Tailscale installation are **separate accounts/data stores*
 Python 3.11, SQLite and the existing `app.py` handlers remain the application. `ai_server.py` runs an ASGI wrapper with Uvicorn and the official **MCP Python SDK 2.4.1**, stable release dated 2026-12-21, with protocol 2026-07-28 and SDK-supported prior-version negotiation. Runtime versions are pinned in `requirements.txt` (MCP, Authlib, Uvicorn, jsonschema); install before starting the server.
 
 - `ai_bridge.py` adapts existing HTTP handlers in process. Cookie routes still use their existing decorators. Authorized tools enter the same handlers inside the authenticated tenant context and shared transaction.
-- `ai_tools.py` contains the single 58-tool schema/permission/operation registry used by both MCP and REST.
+- `ai_tools.py` contains the single 59-tool schema/permission/operation registry used by both MCP and REST.
 - `ai_oauth.py` owns persistent clients, authorizations, hashed credentials, rotation and revocation in the existing primary account database. Authlib implements S256 challenge calculation; random opaque credentials use Python's standard secure RNG, SHA-256 and constant-time comparison. No custom cryptographic primitive or permanent API key.
 - `ai_data.py` adds revisions, per-record versions, idempotency responses, approvals and audit entries to each tenant database. Migrations are additive and applied at startup to existing accounts and during initialization for new accounts.
 - Existing application changes use the same revision triggers. Browser mutations send `If-Match`; stale updates return 409. Visible views check the revision every five seconds and refresh when no form/dialog/order editing is in progress. Updates appear without manual synchronization; a focused editing form is deliberately preserved until it closes.
@@ -56,7 +56,7 @@ The management page shows client names, creation/last-use/expiry times, scopes, 
 
 The complete maintained catalog, domain parameters and required scopes are in [the tool reference](skills/taskline/references/tools.md); exact schemas are in [schemas.json](skills/taskline/references/schemas.json). Live discovery is authoritative.
 
-- Tasks: list/get/search/create/update/complete/reopen/delete/move/priority/scheduled date/labels/subtasks/overdue actions/archive.
+- Tasks: list/get/search/create/update/complete/reopen/delete/move/reorder/priority/scheduled date/labels/subtasks/overdue actions/archive.
 - Checklists: list_projects, list_task_lists, get_project, create/update/delete_project and create/update/delete_list_item.
 - Routines: list/get/create/update/delete/reorder and completion statistics.
 - Dreams: list/get/create/update, description notes, inner items and conversion to inbox.
@@ -66,6 +66,8 @@ The complete maintained catalog, domain parameters and required scopes are in [t
 A “project” is an alias for the existing checklist, not a new entity. Tasks have a scheduled date, not an independent deadline. Existing routine/step and family rules apply. Dream descriptions support notes; standalone task notes, dependencies and time-of-day reminders do not exist and are not simulated. Priority is 0 normal, 1 yellow, 2 task of the day. Financial positive means owed by the user, negative means owed to the user. The existing 15% settlement display does not add tax to the actual ledger balance.
 
 ## REST contract, idempotency and concurrency
+
+`reorder_tasks` requires `tasks:write`. Send `ids`, `location` (`day` or `inbox`), `task_date` for a day, `workspace` (`personal` by default or `work`), `base_revision`, and `request_id`. A subset fills its existing slots within priority and completion groups. For an insertion, send one ID and a zero-based `target_index` among all visible main tasks or among that child's siblings. Parent tasks carry their children. An incompatible order is rejected before saving. The response provides the complete visible order in `data.ids` and the persisted position order in `data.saved_ids`. See the [ordering workflow](skills/taskline/references/workflows.md#reorder-a-day-or-inbox).
 
 `POST /api/v1/tools/{tool_name}` takes the identical JSON arguments and permission as its MCP counterpart. OpenAPI 3.1 describes every operation and OAuth scope. Example body after reading live records (replace illustrative values with returned values):
 

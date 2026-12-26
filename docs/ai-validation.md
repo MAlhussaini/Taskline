@@ -63,3 +63,8 @@ node --test tests/pwa.test.mjs tests/month-calendar.test.mjs tests/task-order.te
 ```
 
 Browser tests require Google Chrome. Existing tests that invoke `python3` in a subprocess should run with the venv's `bin` first in PATH. Full manual platform acceptance still requires adding the public MCP URL to each intended ChatGPT/Claude workspace, completing consent, invoking a tool and revisiting in a new conversation.
+
+## Task reorder — 2026-12-26
+
+- The server test applies a partial daily reorder, moves a family and a sibling to explicit positions, and reorders the work inbox across different task dates. It compares task records before and after, checks read-only and cross-account isolation, and verifies rejection of invalid IDs, incompatible display orders, stale revisions, and conflicting retries. Two competing requests based on one revision produce one committed order.
+- The Chrome smoke test discovers and calls `reorder_tasks` over OAuth MCP. The open personal day and work inbox show the committed order without navigation or a manual refresh after the write. Existing browser and JavaScript tests still cover manual reordering and grouped display.
